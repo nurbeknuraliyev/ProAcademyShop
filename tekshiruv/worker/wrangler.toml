@@ -1,0 +1,9 @@
+name = "sayt-xavfsizligi"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+# Kalitlar secret sifatida qo'shiladi:
+#   npx wrangler secret put VT_API_KEY
+#   npx wrangler secret put GSB_API_KEY
+#   npx wrangler secret put ABUSECH_KEY
+#   npx wrangler secret put ALLOWED_ORIGIN

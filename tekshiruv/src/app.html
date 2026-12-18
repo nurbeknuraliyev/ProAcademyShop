@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayt va fayl xavfsizligi tekshiruvchi</title>
+<meta name="claude:search" content="Havola va fayl xavfsizligini tekshiruvchi: URL kiritiladi yoki fayl tashlanadi, ilova 0-100 xavf balli bilan Xavfsiz, Shubhali yoki Xavfli daraja ko'rsatadi. Server IP manzillari, joylashuvi, yo'naltirishlar zanjiri, javob tezligi, DNS, SSL sertifikati, VirusTotal va Google Safe Browsing natijalari chiqadi. URL scanner, phishing link checker, file malware scanner.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f2ee; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e0da; --soft: #f0eee9;
+    --low: #1f8a4c; --medium: #b87d06; --high: #c4342d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { --bg: #151514; --card: #1f1f1d; --ink: #f1efe9; --muted: #a09e98; --line: #33322f; --soft: #262624; --low: #3fb871; --medium: #e0a82e; --high: #ef5b52; }
+  }
+  :root[data-theme=dark] { --bg: #151514; --card: #1f1f1d; --ink: #f1efe9; --muted: #a09e98; --line: #33322f; --soft: #262624; --low: #3fb871; --medium: #e0a82e; --high: #ef5b52; }
+  :root[data-theme=light] { color-scheme: light; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); overflow-x: clip; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.1; margin: 0 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tabs button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .tabs button[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  form { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type=text], input[type=url] { flex: 1 1 260px; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-height: 48px; }
+  input:focus-visible, button:focus-visible, label.drop:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .examples { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .examples a { color: inherit; margin-right: 12px; display: inline-block; padding: 8px 0; cursor: pointer; text-decoration: underline dotted; }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 16px; padding: 36px 16px; text-align: center; cursor: pointer; background: var(--card); }
+  .drop.over { border-color: var(--ink); }
+  .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .opt { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .opt input { width: 20px; height: 20px; margin-top: 1px; }
+  .status { margin-top: 14px; color: var(--muted); font-size: 14px; min-height: 1.5em; }
+  .err { color: var(--high); }
+  .card { margin-top: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .score { font-size: 56px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 14px; }
+  .target { color: var(--muted); font-size: 14px; word-break: break-all; margin-top: 6px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--soft); margin: 18px 0 4px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+  ul.checks { list-style: none; padding: 0; margin: 8px 0 0; }
+  ul.checks li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pts { min-width: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .t { font-weight: 600; } .d { color: var(--muted); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--soft); border-radius: 12px; padding: 12px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th { color: var(--muted); font-weight: 500; width: 34%; }
+  .chain { list-style: none; padding: 0; margin: 0; }
+  .chain li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+  .code { display: inline-block; min-width: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  .ok { color: var(--low); } .no { color: var(--high); }
+  details.settings { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; }
+  details.settings summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .note { margin-top: 20px; font-size: 13px; color: var(--muted); }
+  .mode { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sayt va fayl xavfsizligi tekshiruvchi</h1>
+  <p class="sub">Havolani yoki faylni tekshiring: ilova haqiqiy ma'lumotlarni yig'ib, xavf darajasini va texnik tafsilotlarni ko'rsatadi.</p>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-url" role="tab" aria-selected="true" aria-controls="pane-url">Sayt (URL)</button>
+    <button id="tab-file" role="tab" aria-selected="false" aria-controls="pane-file">Fayl</button>
+  </div>
+
+  <section id="pane-url" role="tabpanel">
+    <form id="f">
+      <input id="u" type="text" placeholder="https://example.com" autocomplete="off" aria-label="URL" inputmode="url">
+      <button id="go" type="submit">Tekshirish</button>
+    </form>
+    <div class="examples">Misollar:
+      <a data-u="https://kun.uz">kun.uz</a>
+      <a data-u="https://github.com">github.com</a>
+      <a data-u="http://paypa1-login-verify.xyz/account/update">paypa1-login-verify.xyz</a>
+    </div>
+  </section>
+
+  <section id="pane-file" role="tabpanel" hidden>
+    <label class="drop" id="drop">
+      <input id="file" type="file" aria-label="Fayl tanlang">
+      <b>Faylni shu yerga tashlang yoki bosib tanlang</b>
+      <div class="d">Fayl kompyuteringizda tahlil qilinadi. Faqat uning SHA-256 izi bazalarda qidiriladi.</div>
+    </label>
+    <label class="opt"><input type="checkbox" id="upload"> <span>Bazada topilmasa, faylning o'zini VirusTotal'ga yuborib 70+ antivirus bilan tekshirish. Diqqat: yuborilgan fayl xavfsizlik tadqiqotchilariga ochiq bo'ladi, shaxsiy hujjatlarni yubormang.</span></label>
+  </section>
+
+  <div id="status" class="status" aria-live="polite"></div>
+  <div id="out"></div>
+
+  <details class="settings" id="settings">
+    <summary>Sozlamalar: tekshiruv serveri</summary>
+    <p class="d">VirusTotal, Google Safe Browsing, URLhaus, MalwareBazaar, yo'naltirishlar zanjiri, aniq javob tezligi va SSL sertifikati uchun o'zingizning Cloudflare Worker manzilingizni kiriting (README'da yo'riqnoma bor). Bo'sh qolsa, ilova faqat ochiq xizmatlar orqali ishlaydi.</p>
+    <form id="sf">
+      <input id="worker" type="url" placeholder="https://sayt-xavfsizligi.SIZNING-NOM.workers.dev" aria-label="Worker manzili">
+      <button type="submit">Saqlash</button>
+    </form>
+    <div id="wstate" class="mode"></div>
+  </details>
+
+  <p class="note">Bu baholash bir nechta mustaqil manbaga asoslanadi, lekin 100% kafolat bermaydi. Shubha bo'lsa, parol yoki karta raqamini kiritmang va faylni ochmang. Tekshirilgan havola ochiq xizmatlarga (DNS, RDAP, proksi, ipwho.is) yuboriladi.</p>
+</main>
+
+<script>
+/*ANALYZER*/
+</script>
+<script>
+{
+  const A = window.SiteSafety;
+  const $ = id => document.getElementById(id);
+  const colors = { low: 'var(--low)', medium: 'var(--medium)', high: 'var(--high)' };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const DEFAULT_WORKER = '';
+  const workerUrl = () => (store.get('workerUrl') || DEFAULT_WORKER).replace(/\/+$/, '');
+
+  async function getJson(url, opts, ms) {
+    const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(ms || 10000) }, opts || {}));
+    if (!r.ok) throw new Error(url.split('/')[2] + ' ' + r.status);
+    return r.json();
+  }
+  async function settle(p) { try { return await p; } catch (e) { return { error: e.message || String(e) }; } }
+
+  // ---------- Serversiz rejim: ochiq CORS xizmatlari ----------
+  async function doh(name, type) {
+    return getJson(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, { headers: { Accept: 'application/dns-json' } }, 6000);
+  }
+  async function liteScan(url) {
+    const u = new URL(url);
+    const host = u.hostname;
+    const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    const reg = A.registrableDomain(host);
+    const pageP = (async () => {
+      const t0 = performance.now();
+      const j = await getJson('https://api.allorigins.win/get?url=' + encodeURIComponent(url), null, 15000);
+      const total = Math.round(performance.now() - t0);
+      const html = j.contents || '';
+      const bytes = new Blob([html]).size;
+      const st = j.status || {};
+      return { status: st.http_code, finalUrl: st.url || url, html, proxied: true,
+        chain: [{ url, host, status: st.http_code }].concat(st.url && st.url !== url ? [{ url: st.url, host: new URL(st.url).hostname, status: st.http_code }] : []),
+        timing: { total, bytes, speedKBs: total ? Math.round(bytes / 1.024 / total) : null } };
+    })();
+    const dnsP = isIp ? Promise.resolve(null) : (async () => {
+      const [a, mx, ns, txt] = await Promise.all([doh(host, 'A'), doh(reg, 'MX'), doh(reg, 'NS'), doh(reg, 'TXT')]);
+      const pick = (j, t) => (j.Answer || []).filter(x => x.type === t).map(x => x.data);
+      return { Status: a.Status, Answer: a.Answer || [], mx: pick(mx, 15), ns: pick(ns, 2), spf: pick(txt, 16).find(t => /v=spf1/i.test(t)) || '', dnssec: !!a.AD };
+    })();
+    const rdapP = isIp ? Promise.resolve(null) : getJson('https://rdap.org/domain/' + reg, null, 8000);
+    const [page, dns, rdap] = await Promise.all([settle(pageP), settle(dnsP), settle(rdapP)]);
+    const hosts = [...new Set([host, ...((page && page.chain) || []).map(c => c.host)])];
+    const net = { hosts: {}, geo: {} };
+    await Promise.all(hosts.map(async h => {
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) { net.hosts[h] = { a: [h], aaaa: [] }; return; }
+      const [a, aaaa] = await Promise.all([settle(doh(h, 'A')), settle(doh(h, 'AAAA'))]);
+      net.hosts[h] = { a: (a.Answer || []).filter(x => x.type === 1).map(x => x.data), aaaa: (aaaa.Answer || []).filter(x => x.type === 28).map(x => x.data), cname: (a.Answer || []).filter(x => x.type === 5).map(x => x.data) };
+    }));
+    const ips = [...new Set(Object.values(net.hosts).flatMap(x => x.a))].slice(0, 6);
+    await Promise.all(ips.map(async ip => {
+      const j = await settle(getJson(`https://ipwho.is/${ip}?fields=ip,success,country,country_code,region,city,connection`, null, 6000));
+      const c = j.connection || {};
+      net.geo[ip] = j.success ? { country: j.country, countryCode: j.country_code, region: j.region, city: j.city, asn: c.asn, org: c.org || c.isp, isp: c.isp } : { error: j.error || 'topilmadi' };
+    }));
+    return { url, page, dns, rdap, net, lite: true };
+  }
+
+  // ---------- URL tekshiruvi ----------
+  async function checkUrl(value) {
+    const base = A.analyze(value);
+    if (!base.ok) { setStatus(base.error, true); $('out').innerHTML = ''; return; }
+    if (!/^https?:/.test(base.url)) { render(base.url, A.combine([base.checks]), null); return; }
+    $('go').disabled = true;
+    const t0 = performance.now();
+    const w = workerUrl();
+    setStatus(w ? 'Server orqali tekshirilmoqda: sahifa, IP manzillar, DNS, sertifikat, VirusTotal, Google Safe Browsing...' : 'Tekshirilmoqda: sahifa kontenti, IP manzillar, DNS, domen yoshi...');
+    render(base.url, A.combine([base.checks]), null, true);
+    let scan;
+    try {
+      scan = w ? await getJson(w + '/scan?url=' + encodeURIComponent(base.url), null, 45000) : await liteScan(base.url);
+      if (scan.error) throw new Error(scan.error);
+    } catch (e) {
+      if (w) { setStatus('Server javob bermadi (' + e.message + '). Ochiq xizmatlar orqali tekshirilmoqda...'); scan = await settle(liteScan(base.url)); }
+      else scan = { error: e.message };
+    }
+    const groups = [base.checks];
+    if (scan && !scan.error) {
+      const p = scan.page;
+      if (p && !p.error) groups.push(A.analyzeContent(p.html, base.url, p.finalUrl).checks);
+      groups.push(A.analyzeDns(scan.dns && !scan.dns.error ? scan.dns : null).checks);
+      groups.push(A.analyzeDomainAge(scan.rdap && !scan.rdap.error ? scan.rdap : null).checks);
+      groups.push(A.analyzeTech(scan).checks);
+      groups.push(A.analyzeReputation(scan).checks);
+    }
+    const result = A.combine(groups);
+    render(base.url, result, scan);
+    setStatus(`Tekshiruv ${((performance.now() - t0) / 1000).toFixed(1)} soniyada tugadi. ${scan && scan.lite ? 'Rejim: ochiq xizmatlar (serversiz).' : scan && !scan.error ? 'Rejim: shaxsiy server.' : ''}`);
+    $('go').disabled = false;
+  }
+
+  function setStatus(msg, err) { $('status').textContent = msg || ''; $('status').className = 'status' + (err ? ' err' : ''); }
+
+  function scoreCard(target, r, pending, sub) {
+    const list = [...r.checks].sort((a, b) => b.points - a.points).map(c =>
+      `<li><span class="pts" style="color:${c.points > 0 ? colors.high : c.points < 0 ? colors.low : 'var(--muted)'}">${c.points > 0 ? '+' : ''}${c.points}</span><div><div class="t">${esc(c.title)}</div>${c.detail ? `<div class="d">${esc(c.detail)}</div>` : ''}</div></li>`).join('');
+    return `<div class="card"><div class="head"><div class="score" style="color:${colors[r.level]}">${r.score}</div><div><span class="badge" style="background:${colors[r.level]}">${esc(r.label)}${pending ? ' (dastlabki)' : ''}</span><div class="target">${esc(target)}</div>${sub ? `<div class="mode">${esc(sub)}</div>` : ''}</div></div>
+      <div class="bar"><div class="fill" style="width:${r.score}%;background:${colors[r.level]}"></div></div>
+      <ul class="checks">${list}</ul></div>`;
+  }
+
+  const ms = v => v == null ? '–' : v >= 1000 ? (v / 1000).toFixed(2) + ' s' : Math.round(v) + ' ms';
+  const kb = v => v == null ? '–' : v >= 1048576 ? (v / 1048576).toFixed(2) + ' MB' : (v / 1024).toFixed(1) + ' KB';
+  const rows = arr => arr.filter(r => r[1] !== '' && r[1] != null).map(([k, v, raw]) => `<tr><th>${esc(k)}</th><td>${raw ? v : esc(v)}</td></tr>`).join('');
+  const flag = cc => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) + ' ' : '';
+
+  function techCards(scan) {
+    if (!scan) return '';
+    if (scan.error) return `<div class="card"><h2>Texnik ma'lumotlar</h2><p class="d err">Ma'lumot olinmadi: ${esc(scan.error)}</p></div>`;
+    let html = '';
+    const p = scan.page || {};
+    if (p.error) html += `<div class="card"><h2>Sahifa</h2><p class="d">Sahifa ochilmadi: ${esc(p.error)}</p></div>`;
+    else if (p.timing) {
+      const t = p.timing;
+      const stats = [
+        [ms(t.ttfb), 'Birinchi bayt (TTFB)'], [ms(t.download), 'Yuklab olish'], [ms(t.total), 'Umumiy javob vaqti'],
+        [kb(t.bytes), 'Sahifa hajmi'], [t.speedKBs != null ? t.speedKBs + ' KB/s' : '–', 'Oqim tezligi'], [p.status || '–', 'HTTP holat kodi'],
+      ].filter(s => s[0] !== '–');
+      html += `<div class="card"><h2>Tezlik va oqim</h2><div class="grid">${stats.map(s => `<div class="stat"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div>${p.proxied ? '<p class="mode">Serversiz rejimda vaqt ochiq proksi orqali o\'lchanadi, shuning uchun taxminiy. Aniq o\'lchash uchun Sozlamalarda server qo\'shing.</p>' : ''}</div>`;
+    }
+    if (p.chain && p.chain.length) {
+      html += `<div class="card"><h2>Yo'naltirishlar zanjiri (${p.chain.length - 1})</h2><ol class="chain">${p.chain.map(c =>
+        `<li><span class="code" style="color:${c.status >= 400 ? colors.high : c.status >= 300 ? colors.medium : colors.low}">${esc(c.status || '?')}</span> <span class="mono">${esc(c.url)}</span>${c.ttfb != null ? ` <span class="d">· ${ms(c.ttfb)}</span>` : ''}</li>`).join('')}</ol></div>`;
+    }
+    const net = scan.net || {};
+    if (net.hosts && Object.keys(net.hosts).length) {
+      const body = Object.entries(net.hosts).map(([h, v]) => {
+        const ips = (v.a || []).map(ip => {
+          const g = (net.geo || {})[ip] || {};
+          const where = g.error ? '' : [flag(g.countryCode) + (g.country || ''), g.city].filter(Boolean).join(', ');
+          const who = g.asn ? `AS${g.asn} ${g.org || ''}` : (g.org || '');
+          return `<tr><td class="mono">${esc(ip)}</td><td>${esc(where)}</td><td>${esc(who)}</td></tr>`;
+        }).join('');
+        return `<tr><th colspan="3" style="width:auto;color:var(--ink);font-weight:600">${esc(h)}${v.cname && v.cname.length ? ` <span class="d">→ ${esc(v.cname.join(', '))}</span>` : ''}</th></tr>${ips || '<tr><td colspan="3" class="d">IP topilmadi</td></tr>'}${(v.aaaa || []).length ? `<tr><td colspan="3" class="mono d">IPv6: ${esc(v.aaaa.join(', '))}</td></tr>` : ''}`;
+      }).join('');
+      html += `<div class="card"><h2>Serverlar va IP manzillar</h2><div class="scroll"><table><tbody>${body}</tbody></table></div></div>`;
+    }
+    const last = p.chain && p.chain[p.chain.length - 1];
+    if (last && last.headers && Object.keys(last.headers).length) {
+      const h = last.headers;
+      const sec = [['strict-transport-security', 'HSTS'], ['content-security-policy', 'CSP'], ['x-frame-options', 'X-Frame-Options'], ['x-content-type-options', 'X-Content-Type-Options'], ['referrer-policy', 'Referrer-Policy']];
+      html += `<div class="card"><h2>Server sarlavhalari</h2><table><tbody>${rows([
+        ['Server', h['server'] || ''], ['Texnologiya', h['x-powered-by'] || ''], ['Kontent turi', h['content-type'] || ''], ['Siqish', h['content-encoding'] || ''],
+        ['CDN / kesh', [h['via'], h['cf-ray'] ? 'Cloudflare' : '', h['x-cache']].filter(Boolean).join(', ')], ['Protokollar', h['alt-svc'] ? 'HTTP/3 qo\'llanadi' : ''],
+        ['Xavfsizlik sarlavhalari', sec.map(([k, n]) => `<span class="${h[k] ? 'ok' : 'no'}">${h[k] ? '✓' : '✗'} ${n}</span>`).join(' &nbsp; '), true],
+        ['Cookie', h['set-cookie'] || ''],
+      ])}</tbody></table></div>`;
+    }
+    const d = scan.dns, rd = scan.rdap, cert = scan.cert;
+    const age = A.analyzeDomainAge(rd && !rd.error ? rd : null);
+    const domRows = rows([
+      ['Ro\'yxatdan o\'tgan sana', age.created ? `${age.created} (${age.days} kun oldin)` : (rd && rd.error ? 'aniqlanmadi' : '')],
+      ['Nom serverlari (NS)', d && d.ns ? d.ns.join(', ') : ''], ['Pochta serverlari (MX)', d && d.mx ? d.mx.join(', ') : ''],
+      ['SPF', d && d.spf ? d.spf : ''], ['DNSSEC', d && !d.error ? (d.dnssec ? 'yoqilgan' : 'yo\'q') : ''],
+      ['SSL sertifikat beruvchi', cert && cert.issuer ? cert.issuer : ''],
+      ['Sertifikat amal qiladi', cert && cert.notBefore ? `${cert.notBefore.slice(0, 10)} — ${cert.notAfter.slice(0, 10)}` : ''],
+      ['Birinchi sertifikat', cert && cert.firstSeen ? cert.firstSeen.slice(0, 10) : ''],
+    ]);
+    if (domRows) html += `<div class="card"><h2>Domen, DNS va sertifikat</h2><table><tbody>${domRows}</tbody></table></div>`;
+    if (!scan.lite) {
+      const svc = [['VirusTotal', scan.vt], ['Google Safe Browsing', scan.gsb], ['URLhaus', scan.urlhaus]];
+      html += `<div class="card"><h2>Xavfsizlik bazalari</h2><table><tbody>${svc.map(([n, v]) => `<tr><th>${n}</th><td>${v == null ? '<span class="d">kalit sozlanmagan</span>' : v.error ? `<span class="d">${esc(v.error)}</span>` : '<span class="ok">tekshirildi</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    return html;
+  }
+
+  function render(target, result, scan, pending) {
+    $('out').innerHTML = scoreCard(target, result, pending) + techCards(scan);
+  }
+
+  // ---------- Fayl tekshiruvi ----------
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function checkFile(file) {
+    if (!file) return;
+    const t0 = performance.now();
+    setStatus(`"${file.name}" o'qilmoqda...`);
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const [sha256, sha1] = await Promise.all([crypto.subtle.digest('SHA-256', buf), crypto.subtle.digest('SHA-1', buf)]).then(r => r.map(hex));
+    const local = A.analyzeFile(bytes, file.name);
+    const info = rows([
+      ['Nomi', file.name], ['Hajmi', kb(file.size) + ` (${file.size.toLocaleString()} bayt)`], ['Haqiqiy turi', local.type],
+      ['Entropiya', local.entropy.toFixed(2) + ' / 8'], ['SHA-256', `<span class="mono">${sha256}</span>`, true], ['SHA-1', `<span class="mono">${sha1}</span>`, true],
+    ]);
+    const infoCard = `<div class="card"><h2>Fayl ma'lumotlari</h2><table><tbody>${info}</tbody></table></div>`;
+    const draw = (rep, pending, note) => {
+      const groups = [local.checks];
+      if (rep) groups.push(A.analyzeFileReputation(rep.vt, rep.mb).checks);
+      const vtLink = `<p class="mode"><a href="https://www.virustotal.com/gui/file/${sha256}" target="_blank" rel="noopener">VirusTotal'da ochish</a></p>`;
+      $('out').innerHTML = scoreCard(file.name, A.combine(groups), pending, note) + infoCard +
+        (rep ? `<div class="card"><h2>Xavfsizlik bazalari</h2><table><tbody>${[['VirusTotal', rep.vt], ['MalwareBazaar', rep.mb]].map(([n, v]) => `<tr><th>${n}</th><td>${v == null ? '<span class="d">kalit sozlanmagan</span>' : v.error ? `<span class="d">${esc(v.error)}</span>` : '<span class="ok">tekshirildi</span>'}</td></tr>`).join('')}</tbody></table>${vtLink}</div>` : '');
+    };
+    const w = workerUrl();
+    if (!w) {
+      draw(null, false, 'Faqat mahalliy tahlil. VirusTotal va MalwareBazaar uchun Sozlamalarda server qo\'shing.');
+      setStatus(`Tahlil ${((performance.now() - t0) / 1000).toFixed(1)} soniyada tugadi.`);
+      return;
+    }
+    draw(null, true);
+    setStatus('VirusTotal va MalwareBazaar bazalarida qidirilmoqda...');
+    let rep = await settle(getJson(w + '/file?sha256=' + sha256, null, 20000));
+    if (rep.error) { draw(null, false, 'Server javob bermadi: ' + rep.error); setStatus(''); return; }
+    if (rep.vt && rep.vt.notFound && $('upload').checked) {
+      if (file.size > 32 * 1024 * 1024) { draw(rep, false, 'Fayl 32 MB dan katta, yuborib bo\'lmaydi.'); setStatus(''); return; }
+      setStatus('Fayl VirusTotal\'ga yuborilmoqda...');
+      const fd = new FormData(); fd.append('file', file, file.name);
+      const up = await settle(getJson(w + '/file', { method: 'POST', body: fd }, 60000));
+      if (up.error) { draw(rep, false, 'Yuborib bo\'lmadi: ' + up.error); setStatus(''); return; }
+      for (let i = 0; i < 12; i++) {
+        setStatus(`70+ antivirus tekshirmoqda... (${(i + 1) * 10} s)`);
+        draw(Object.assign({}, rep, { vt: { pending: true } }), true);
+        await new Promise(r => setTimeout(r, 10000));
+        const again = await settle(getJson(w + '/file?sha256=' + sha256, null, 20000));
+        if (again.vt && again.vt.stats && Object.values(again.vt.stats).reduce((a, b) => a + b, 0) > 0) { rep = again; break; }
+      }
+    }
+    draw(rep, false);
+    setStatus(`Tahlil ${((performance.now() - t0) / 1000).toFixed(1)} soniyada tugadi.`);
+  }
+
+  // ---------- Hodisalar ----------
+  function tab(which) {
+    const url = which === 'url';
+    $('tab-url').setAttribute('aria-selected', url); $('tab-file').setAttribute('aria-selected', !url);
+    $('pane-url').hidden = !url; $('pane-file').hidden = url;
+    $('out').innerHTML = ''; setStatus('');
+  }
+  $('tab-url').addEventListener('click', () => tab('url'));
+  $('tab-file').addEventListener('click', () => tab('file'));
+  $('f').addEventListener('submit', e => { e.preventDefault(); checkUrl($('u').value); });
+  document.querySelectorAll('[data-u]').forEach(a => a.addEventListener('click', () => { $('u').value = a.dataset.u; checkUrl(a.dataset.u); }));
+  $('file').addEventListener('change', e => checkFile(e.target.files[0]));
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => checkFile(e.dataTransfer.files[0]));
+  $('upload').checked = store.get('upload') === '1';
+  $('upload').addEventListener('change', () => store.set('upload', $('upload').checked ? '1' : ''));
+
+  async function showWorker() {
+    const w = workerUrl();
+    $('worker').value = store.get('workerUrl');
+    if (!w) { $('wstate').textContent = 'Server ulanmagan: ochiq xizmatlar rejimi.'; return; }
+    const h = await settle(getJson(w + '/health', null, 8000));
+    $('wstate').textContent = h.error ? 'Serverga ulanib bo\'lmadi: ' + h.error
+      : `Server ulangan. VirusTotal: ${h.vt ? 'bor' : 'yo\'q'}, Safe Browsing: ${h.gsb ? 'bor' : 'yo\'q'}, URLhaus/MalwareBazaar: ${h.abusech ? 'bor' : 'yo\'q'}.`;
+  }
+  $('sf').addEventListener('submit', e => { e.preventDefault(); store.set('workerUrl', $('worker').value.trim()); showWorker(); });
+  showWorker();
+  const q = new URLSearchParams(location.search).get('url');
+  if (q) { $('u').value = q; checkUrl(q); }
+}
+</script>
+</body>
+</html>

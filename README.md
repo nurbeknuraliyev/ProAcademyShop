@@ -1,54 +1,89 @@
-# Sayt va fayl xavfsizligi tekshiruvchi
+# Proacademy kiyimlar do'koni
 
-Havola (URL) yoki faylni tekshirib, 0–100 xavf balli, darajasi va texnik tafsilotlarini ko'rsatadigan veb-ilova.
+Proacademy brendli kiyimlar uchun onlayn do'kon: kiyimlar 3D ko'rinishda aylanadi, tanlash o'yin menyusi uslubida (noyoblik darajalari: Oddiy → Oltin seriya).
 
-Ochish: https://nurbeknuraliyev.github.io/Securityapp/
-
-| Ball | Daraja |
-|------|--------|
-| 0–29 | Xavfsiz |
-| 30–59 | Shubhali |
-| 60–100 | Xavfli |
-
-## Sayt tekshiruvi
-
-**Xavfsizlik bazalari** (server ulanganda): VirusTotal (70+ antivirus va URL skanerlari), Google Safe Browsing, URLhaus (abuse.ch).
-
-**Sahifaning haqiqiy kontenti**: parol va bank karta maydonlari, forma ma'lumotni qayerga yuborishi, Telegram/Discord botga yuborish, brend taqlidi (sarlavha + domen), yashirilgan (obfuskatsiya) kod, kripto-mayner, ko'rinmas iframe, avtomatik yo'naltirish, dastur yuklab beruvchi havolalar.
-
-**Texnik ma'lumotlar**: birinchi bayt vaqti (TTFB), yuklab olish vaqti, hajm, oqim tezligi, yo'naltirishlar zanjiri (har bir qadam status kodi va vaqti bilan), har bir serverning IP manzillari (IPv4/IPv6), mamlakati, shahri, ASN va provayderi, server sarlavhalari va xavfsizlik sarlavhalari (HSTS, CSP...), NS/MX/SPF/DNSSEC, domen ro'yxatdan o'tgan sana (RDAP), SSL sertifikati (Certificate Transparency).
-
-**URL tuzilishi**: HTTPS, IP manzil, punycode, `@` belgisi, shubhali zonalar, qisqartiruvchilar, typosquatting (Levenshtein masofasi va o'xshash harflar: rn→m, 0→o), phishing so'zlari va h.k.
-
-## Fayl tekshiruvi
-
-Fayl brauzerda tahlil qilinadi (serverga yuborilmaydi): haqiqiy turi (magic bytes) va kengaytma mosligi, ikki kengaytma (`hujjat.pdf.exe`), RLO belgisi, Office makroslari, PDF ichidagi JavaScript/Launch/EmbeddedFile, arxiv ichidagi dasturlar, parolli arxiv, APK xavfli ruxsatlari, UPX/Themida qadoqlash, entropiya, shubhali buyruqlar (yashirin PowerShell, process injection, keylogger, ransomware, parol o'g'irlash). SHA-256 izi VirusTotal va MalwareBazaar bazalarida qidiriladi. Istasangiz, faylning o'zini VirusTotal'ga yuborish mumkin.
+- **Talabalar** telefon raqami + parol bilan akkaunt ochadi, savatga qo'shadi (rang, o'lcham, miqdor), yetkazish va to'lov turini tanlab buyurtma beradi, o'z buyurtmalari holatini ko'radi.
+- **Admin panel**: barcha buyurtmalar va ularning holati (yangi → tasdiqlandi → tayyor → yetkazildi / bekor); menyu — nom, narx, o'lcham bo'yicha qoldiq, ranglar, tavsif, sotuvda/yashirin, tartib; shablon (dizayn) asosida yangi tovar qo'shish. Buyurtma bekor qilinsa qoldiq omborga qaytadi.
 
 ## Ikki rejim
 
-1. **Serversiz** (sozlash shart emas): URL tuzilishi, sahifa kontenti (ochiq proksi orqali), DNS, IP joylashuvi, domen yoshi, fayl mahalliy tahlili.
-2. **Shaxsiy server bilan** (eng kuchli): yuqoridagilar + VirusTotal, Google Safe Browsing, URLhaus, MalwareBazaar, aniq tezlik o'lchovi, to'liq yo'naltirishlar zanjiri, server sarlavhalari va SSL sertifikati.
+1. **Namuna rejimi** (server yo'q, `DEFAULT_API` bo'sh): hamma ma'lumot (akkauntlar, buyurtmalar, menyu) shu brauzerning `localStorage`ida saqlanadi. Admin paroli: `admin123`. Faqat ko'rib chiqish uchun — boshqa qurilmadagi buyurtmalar ko'rinmaydi, haqiqiy savdo uchun yaramaydi.
+2. **Server rejimi** (Cloudflare Worker + KV): akkauntlar, buyurtmalar va menyu serverda. Parollar PBKDF2 bilan xeshlanadi, kirish tokeni HMAC bilan imzolanadi (30 kun). Admin paroli Worker sozlamasidan olinadi.
 
-## Serverni o'rnatish (Cloudflare Worker, bepul, ~10 daqiqa)
+## Serverni o'rnatish (Cloudflare, bepul)
 
-1. Bepul kalitlarni oling:
-   - VirusTotal: https://www.virustotal.com da ro'yxatdan o'ting → profil → API Key.
-   - Google Safe Browsing: https://console.cloud.google.com → yangi loyiha → "Safe Browsing API" ni yoqing → Credentials → API key.
-   - abuse.ch (URLhaus va MalwareBazaar): https://auth.abuse.ch → Auth-Key.
-2. https://dash.cloudflare.com da ro'yxatdan o'ting → **Workers & Pages** → **Create** → **Create Worker** → nom bering (masalan `sayt-xavfsizligi`) → **Deploy**.
-3. **Edit code** ni bosing, `worker/worker.js` faylining butun matnini nusxalab qo'ying → **Deploy**.
-4. Worker → **Settings** → **Variables and Secrets** → **Add**, turi *Secret*:
-   - `VT_API_KEY`, `GSB_API_KEY`, `ABUSECH_KEY` — kalitlaringiz.
-   - `ALLOWED_ORIGIN` = `https://nurbeknuraliyev.github.io` (boshqa saytlar kalitlaringizdan foydalana olmasligi uchun).
-5. Sayt pastidagi **Sozlamalar** bo'limiga worker manzilini (`https://sayt-xavfsizligi.<nom>.workers.dev`) kiriting va Saqlash'ni bosing. "Server ulangan" yozuvi chiqadi.
+### A) Dashboard orqali
 
-Yoki buyruq qatori orqali: `cd worker && npx wrangler deploy`, keyin `npx wrangler secret put VT_API_KEY` va h.k.
+1. https://dash.cloudflare.com → **Storage & Databases** → **Workers KV** → **Create namespace** → nom: `proacademy-merch`.
+2. **Workers & Pages** → **Create** → **Create Worker** → nom: `proacademy-merch` → **Deploy**.
+3. **Edit code** → `worker/worker.js` matnini to'liq qo'ying → **Deploy**.
+4. Worker → **Settings** → **Bindings** → **Add** → *KV namespace*: Variable name `DB`, namespace — 1-qadamdagisi.
+5. Worker → **Settings** → **Variables and Secrets** → **Add**:
+   - *Secret* `AUTH_SECRET` — uzun tasodifiy satr (masalan `openssl rand -base64 48`).
+   - *Secret* `ADMIN_PASSWORD` — admin paroli (kuchli bo'lsin).
+   - *Text* `ALLOWED_ORIGIN` — sayt manzili, masalan `https://nurbeknuraliyev.github.io` (bir nechtasi vergul bilan; `*` — hammaga ruxsat).
+6. Tekshirish: `https://proacademy-merch.<subdomen>.workers.dev/api/health` → `{"ok":true}`.
 
-VirusTotal bepul kaliti daqiqasiga 4 ta, kuniga 500 ta so'rovga ruxsat beradi.
+### B) wrangler CLI orqali
 
-## Ishlab chiquvchilar uchun
+```bash
+cd worker
+npx wrangler login
+npx wrangler kv namespace create DB        # chiqqan id ni wrangler.toml dagi BU_YERGA_KV_ID o'rniga yozing
+# wrangler.toml → [vars] ALLOWED_ORIGIN ni o'z domeningizga moslang
+npx wrangler secret put AUTH_SECRET
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler deploy
+```
 
-- `analyzer.js` — barcha baholash qoidalari (brauzer va Node'da ishlaydi).
-- `src/app.html` — sahifa. `node build.mjs` uni `analyzer.js` bilan birlashtirib, bitta mustaqil `index.html` yaratadi.
-- `worker/worker.js` — Cloudflare Worker.
-- Testlar: `node test.js` va `node worker/test-worker.mjs`.
+## Saytni serverga ulash
+
+Ikki usuldan biri:
+
+- `src/app.js` boshida `const DEFAULT_API = 'https://proacademy-merch.<subdomen>.workers.dev';` deb yozing, so'ng `node build.mjs` (yangi `index.html` yig'iladi).
+- Yoki saytni bir marta `?api=https://proacademy-merch.<subdomen>.workers.dev` bilan oching — manzil shu brauzerda eslab qolinadi (`?api=` bo'sh qiymat bilan ochilsa namuna rejimiga qaytadi). Bu faqat shu brauzer uchun; hamma foydalanuvchilar uchun 1-usul kerak.
+
+**Muhim:** serverga ulangandan keyin admin bo'lib kiring va menyuni bir marta **saqlang** — shundan so'ng tovarlar KV'ga yoziladi va buyurtma qabul qilinadi (aks holda server "Do'kon hali sozlanmagan" deydi).
+
+## GitHub Pages'ga joylash
+
+`index.html` — bitta mustaqil fayl (CSS, JS va logo ichida). Uni repozitoriy ildiziga qo'ying → **Settings** → **Pages** → *Deploy from a branch* → `main` / `root`. `src/` dagi fayllarni o'zgartirgandan keyin har safar `node build.mjs` ni ishga tushiring.
+
+## API
+
+Token `Authorization: Bearer <token>` sarlavhasida yuboriladi.
+
+| Metod | Yo'l | Kim | Vazifasi |
+|-------|------|-----|----------|
+| GET | `/api/health` | hamma | Server ishlayaptimi |
+| POST | `/api/register` | hamma | `{phone, name, group, password}` → token |
+| POST | `/api/login` | hamma | `{phone, password}` → token |
+| POST | `/api/admin/login` | hamma | `{password}` → admin token |
+| GET | `/api/me` | talaba/admin | Joriy foydalanuvchi |
+| GET | `/api/products` | hamma | Menyu (tovarlar, narx, qoldiq) |
+| PUT | `/api/products` | admin | Menyuni to'liq saqlash `{products: [...]}` |
+| POST | `/api/orders` | talaba | Buyurtma `{lines, deliv, pay, addr, note}`; qoldiq ayiriladi |
+| GET | `/api/orders/mine` | talaba | O'z buyurtmalari |
+| GET | `/api/orders` | admin | Barcha buyurtmalar (oxirgi 500 ta) |
+| PATCH | `/api/orders/PA-...` | admin | Holatni o'zgartirish `{status}` |
+
+Telefon `+998XXXXXXXXX` ko'rinishiga keltiriladi (9 raqam kiritilsa `998` qo'shiladi).
+
+## Fayllar
+
+```
+src/app.html     sahifa tuzilishi va CSS (/*LOGO*/, /*APP*/ joylari)
+src/app.js       ilova: 3D kiyimlar, savat, akkaunt, admin panel, api (server yoki localStorage)
+src/logo.svg     akademiya logotipi
+build.mjs        src/ dan bitta index.html yig'adi: node build.mjs
+index.html       tayyor sayt (GitHub Pages'ga shu fayl)
+worker/worker.js Cloudflare Worker (server)
+worker/wrangler.toml  CLI orqali joylash sozlamalari
+```
+
+## Eslatmalar
+
+- **SMS tasdiqlash yo'q**: akkaunt telefon raqami + parol bilan ochiladi, raqam haqiqatan egasiniki ekani tekshirilmaydi. Parolni tiklash ham yo'q.
+- **To'lov tizimlari** (Click, Payme, Uzcard/Humo) faqat yorliq — integratsiya qilinmagan; to'lovni admin qo'lda tasdiqlaydi.
+- **KV "eventually consistent"**: oxirgi dona tovarga bir vaqtda ikki buyurtma kelsa, ikkalasi ham o'tib ketishi (ortiqcha sotilishi) mumkin. Talabalar do'koni uchun yetarli; yuklama katta bo'lsa Cloudflare D1 (SQL, tranzaksiya) ga o'tkazing.
+- Akademiyaning rasmiy logotipi va nomi faqat akademiya ruxsati bilan ishlatilishi kerak.
