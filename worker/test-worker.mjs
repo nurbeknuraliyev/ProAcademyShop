@@ -2,11 +2,24 @@
 import assert from 'node:assert/strict';
 import worker from './worker.js';
 
-const store = new Map();
+const store = new Map(), meta = new Map();
+const toBuf = v => v instanceof ArrayBuffer ? v.slice(0) : ArrayBuffer.isView(v) ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : new TextEncoder().encode(String(v)).buffer;
 const env = {
   DB: {
-    async get(k, type) { const v = store.has(k) ? store.get(k) : null; return v == null ? null : type === 'json' ? JSON.parse(v) : v; },
-    async put(k, v) { store.set(k, String(v)); },
+    async get(k, type) {
+      const v = store.has(k) ? store.get(k) : null; if (v == null) return null;
+      if (type === 'arrayBuffer') return toBuf(v);
+      const s = typeof v === 'string' ? v : new TextDecoder().decode(v);
+      return type === 'json' ? JSON.parse(s) : s;
+    },
+    async getWithMetadata(k, type) {
+      if (!store.has(k)) return { value: null, metadata: null };
+      return { value: await this.get(k, type), metadata: meta.get(k) ?? null };
+    },
+    async put(k, v, opts = {}) {
+      store.set(k, v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? toBuf(v) : String(v));
+      if (opts.metadata) meta.set(k, opts.metadata); else meta.delete(k);
+    },
   },
   AUTH_SECRET: 'test-secret-1234567890', ADMIN_PASSWORD: 'admin-pass', ALLOWED_ORIGIN: 'https://example.com',
 };
@@ -165,6 +178,69 @@ await t('CORS headers on normal + error responses', async () => {
   assert.equal(r.status, 404); assert.equal(r.res.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
   const h = await call('GET', '/api/health', { headers: { Origin: 'https://example.com' } });
   assert.equal(h.res.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
+});
+
+// ---------- rasmlar ----------
+const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4, 250, 251, 252, 253]);
+const dataUrl = (mime, bytes) => `data:${mime};base64,` + Buffer.from(bytes).toString('base64');
+let photoUrl, photoId;
+await t('upload photo as user 403', async () => {
+  assert.equal((await call('POST', '/api/photos', { token: userTok, body: { data: dataUrl('image/png', PNG) } })).status, 403);
+});
+await t('upload photo without token 401', async () => {
+  assert.equal((await call('POST', '/api/photos', { body: { data: dataUrl('image/png', PNG) } })).status, 401);
+});
+await t('upload photo as admin 200', async () => {
+  const r = await call('POST', '/api/photos', { token: adminTok, body: { data: dataUrl('image/png', PNG) } });
+  assert.equal(r.status, 200); photoUrl = r.data.url; photoId = r.data.id;
+  assert.ok(photoId); assert.equal(photoUrl, 'https://w.test/api/photos/' + photoId);
+});
+await t('GET photo returns same bytes + type + cache + CORS', async () => {
+  const res = await worker.fetch(new Request(photoUrl, { headers: { Origin: 'https://example.com' } }), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Content-Type'), 'image/png');
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), PNG);
+});
+await t('upload jpeg + webp 200', async () => {
+  for (const mime of ['image/jpeg', 'image/webp']) {
+    const r = await call('POST', '/api/photos', { token: adminTok, body: { data: dataUrl(mime, PNG) } });
+    assert.equal(r.status, 200, mime);
+    const res = await worker.fetch(new Request(r.data.url), env);
+    assert.equal(res.headers.get('Content-Type'), mime);
+  }
+});
+await t('upload bad mime 400', async () => {
+  for (const data of [dataUrl('image/gif', PNG), dataUrl('image/svg+xml', PNG), dataUrl('text/html', PNG), 'hello', '', 'data:image/png;base64,###']) {
+    const r = await call('POST', '/api/photos', { token: adminTok, body: { data } });
+    assert.equal(r.status, 400, 'data=' + data.slice(0, 30)); assert.ok(r.data.error);
+  }
+});
+await t('upload too big 413', async () => {
+  const big = new Uint8Array(1.5 * 1024 * 1024 + 10);
+  const r = await call('POST', '/api/photos', { token: adminTok, body: { data: dataUrl('image/jpeg', big) } });
+  assert.equal(r.status, 413); assert.ok(r.data.error);
+});
+await t('upload exactly 1.5 MB 200', async () => {
+  const r = await call('POST', '/api/photos', { token: adminTok, body: { data: dataUrl('image/jpeg', new Uint8Array(1.5 * 1024 * 1024)) } });
+  assert.equal(r.status, 200);
+});
+await t('GET missing photo 404', async () => {
+  const r = await call('GET', '/api/photos/doesNotExist123', { headers: { Origin: 'https://example.com' } });
+  assert.equal(r.status, 404); assert.equal(r.res.headers.get('Access-Control-Allow-Origin'), 'https://example.com');
+});
+await t('sanitizeProduct keeps valid photos, drops bad ones', async () => {
+  const small = dataUrl('image/webp', PNG);
+  const photos = { model: photoUrl, front: small, back: 'javascript:alert(1)', side: 'https://x.test/a.jpg' };
+  const bad = { ...PRODUCT, id: 't02', photos: { model: 'http://insecure.test/a.jpg', front: 'data:image/svg+xml;base64,AAAA', back: 'https://x.test/' + 'a'.repeat(500) } };
+  const r = await call('PUT', '/api/products', { token: adminTok, body: { products: [{ ...PRODUCT, photos }, bad, { ...PRODUCT, id: 't03', photos: 'javascript:x' }] } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.products[0].photos, { model: photoUrl, front: small });
+  assert.equal(r.data.products[1].photos, undefined);
+  assert.equal(r.data.products[2].photos, undefined);
+  const g = await call('GET', '/api/products');
+  assert.deepEqual(g.data.products[0].photos, { model: photoUrl, front: small });
 });
 
 console.log(`\n${passed}/${passed + failed} passed`);

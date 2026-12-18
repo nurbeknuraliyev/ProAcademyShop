@@ -14,11 +14,14 @@
 //   order:<raqam>        → buyurtma
 //   orders:index         → [ raqamlar, yangisi birinchi ]
 //   orders:user:<tel>    → [ raqamlar ]
+//   photo:<id>           → rasm baytlari (metadata: { type })
 
 const STATUSES = ['yangi', 'tasdiqlandi', 'tayyor', 'yetkazildi', 'bekor'];
 const DELIV = { pickup: ['Akademiyadan olib ketish', 0], courier: ["Toshkent bo'ylab kuryer", 25000], region: ['Viloyatlarga pochta', 35000] };
 const PAY = { cash: 'Naqd (olishda)', click: 'Click', payme: 'Payme', card: 'Uzcard / Humo karta' };
 const TOKEN_DAYS = 30;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX = 1.5 * 1024 * 1024;
 
 export default {
   async fetch(req, env) {
@@ -141,6 +144,30 @@ async function route(req, env) {
     return json({ orders: await loadOrders(env, 'orders:index', 500) });
   }
 
+  if (p === '/api/photos' && m === 'POST') {
+    await auth(req, env, 'admin');
+    const b = await body(req);
+    const mt = String(b.data || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/);
+    if (!mt || !PHOTO_TYPES.includes(mt[1])) throw err(400, "Rasm formati noto'g'ri: faqat JPEG, PNG yoki WEBP");
+    const b64 = mt[2].replace(/\s/g, '');
+    if (b64.length > Math.ceil(PHOTO_MAX / 3) * 4 + 4) throw err(413, 'Rasm juda katta: 1.5 MB dan oshmasin');
+    let bytes;
+    try { bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); } catch { throw err(400, "Rasm ma'lumoti noto'g'ri"); }
+    if (!bytes.length) throw err(400, "Rasm ma'lumoti noto'g'ri");
+    if (bytes.length > PHOTO_MAX) throw err(413, 'Rasm juda katta: 1.5 MB dan oshmasin');
+    const id = rand(12);
+    await env.DB.put('photo:' + id, bytes.buffer, { metadata: { type: mt[1] } });
+    return json({ url: `${url.origin}/api/photos/${id}`, id });
+  }
+
+  const mp = p.match(/^\/api\/photos\/([\w-]{1,40})$/);
+  if (mp && m === 'GET') {
+    const r = await env.DB.getWithMetadata('photo:' + mp[1], 'arrayBuffer');
+    if (!r || r.value == null) throw err(404, 'Rasm topilmadi');
+    const type = PHOTO_TYPES.includes(r.metadata?.type) ? r.metadata.type : 'application/octet-stream';
+    return new Response(r.value, { status: 200, headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
+  }
+
   const mo = p.match(/^\/api\/orders\/(PA-[\w-]+)$/);
   if (mo && m === 'PATCH') {
     await auth(req, env, 'admin');
@@ -231,11 +258,24 @@ async function loadOrders(env, key, limit = 100) {
   const out = await Promise.all(list.map(no => env.DB.get('order:' + no, 'json')));
   return out.filter(Boolean);
 }
+function sanitizePhotos(ph) {
+  if (!ph || typeof ph !== 'object' || Array.isArray(ph)) return undefined;
+  const out = {};
+  for (const k of ['model', 'front', 'back']) {
+    const v = ph[k];
+    if (typeof v !== 'string') continue;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(v) && v.length <= 500) out[k] = v;
+    else if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 400000) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 function sanitizeProduct(x) {
   const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   const stock = {};
   for (const [k, v] of Object.entries(x.stock || {}).slice(0, 10)) stock[clean(k, 12)] = num(v, 100000);
+  const photos = sanitizePhotos(x.photos);
   return {
+    ...(photos ? { photos } : {}),
     id: clean(x.id, 40), design: clean(x.design, 40), name: clean(x.name, 80), price: num(x.price, 100000000),
     rar: clean(x.rar, 20), cat: clean(x.cat, 20), desc: clean(x.desc, 600), mat: clean(x.mat, 120), logo: clean(x.logo, 120),
     colors: (Array.isArray(x.colors) ? x.colors : []).map(c => clean(c, 20)).slice(0, 10), stock, active: x.active !== false, limited: !!x.limited,

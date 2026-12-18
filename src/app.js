@@ -192,6 +192,37 @@ const PRINTS = {
   backPocket: (k) => `<path d="M104 80 h34 v26 h-34z M162 80 h34 v26 h-34z" fill="none" stroke="${shade(k.body, -.35)}" stroke-width="1.5"/>` + at(179, 92, .16, mono(k.ink, k.acc, k.body)),
 };
 
+// ---------- realizm: burmalar, choklar, mato ----------
+const TOPS = ['sweat', 'hoodie', 'zip', 'bomber', 'varsity', 'longsleeve'];
+function folds(t, side) {
+  const D = (d, w = 11, o = .55) => `<path d="${d}" stroke="#000" stroke-opacity="${o}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  const L = (d, w = 9, o = .22) => `<path d="${d}" stroke="#fff" stroke-opacity="${o}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  let f = '';
+  if (t === 'tee' || t === 'polo') f = D('M94 116 Q112 160 104 214') + D('M206 116 Q188 160 196 214') + D('M104 250 Q128 238 150 252 Q172 238 196 250', 7, .26)
+    + D('M70 92 Q84 104 80 118', 6, .3) + D('M230 92 Q216 104 220 118', 6, .3) + L('M128 120 Q122 170 132 226', 14) + L('M176 128 Q182 170 172 220', 10, .1) + D('M150 140 Q146 190 152 240', 6, .12);
+  if (TOPS.includes(t)) f = D('M94 134 Q112 176 104 230') + D('M206 134 Q188 176 196 230') + D('M100 240 Q126 228 150 242 Q174 228 200 240', 7, .26)
+    + D('M64 120 Q78 136 68 160', 6, .3) + D('M236 120 Q222 136 232 160', 6, .3) + D('M48 190 Q62 200 74 186', 6, .32) + D('M252 190 Q238 200 226 186', 6, .32)
+    + L('M128 120 Q120 170 130 222', 14) + L('M178 126 Q184 170 174 216', 10, .1) + L('M56 110 Q48 160 50 210', 6, .1) + L('M244 110 Q252 160 250 210', 6, .1);
+  if (t === 'joggers') f = D('M102 160 Q116 170 130 160', 7, .3) + D('M170 160 Q184 170 198 160', 7, .3) + D('M108 210 Q118 218 128 208', 6, .26) + D('M172 208 Q182 218 192 210', 6, .26)
+    + D('M150 112 Q148 140 152 160', 8, .3) + L('M112 70 Q106 150 110 240', 10, .12) + L('M186 70 Q194 150 190 240', 10, .12);
+  if (t === 'cap') f = D('M70 180 Q72 120 110 100', 12, .25) + L('M120 104 Q140 96 168 100', 12, .22) + D('M80 186 Q150 176 220 186', 6, .3);
+  if (t === 'beanie') f = L('M110 100 Q130 92 160 96', 12, .2) + D('M82 180 Q150 170 218 180', 8, .3);
+  if (t === 'tote') f = D('M80 260 Q150 250 222 262', 10, .3) + D('M96 140 Q106 200 94 262', 8, .22) + L('M150 120 Q160 190 150 262', 14, .1);
+  if (t === 'scarf') f = D('M110 72 Q150 98 192 72', 10, .4) + D('M120 120 Q122 190 118 250', 6, .2) + D('M180 120 Q178 190 182 250', 6, .2);
+  return `<g filter="url(#fold)">${f}</g>`;
+}
+function stitches(t, k) {
+  const c = shade(k.body, k.body.match(/^#[ef]/i) ? -.25 : .28);
+  const S = d => `<path d="${d}" stroke="${c}" stroke-opacity=".55" stroke-width=".9" stroke-dasharray="2.2 1.6" fill="none"/>`;
+  if (t === 'tee' || t === 'polo') return S('M92 262 H208') + S('M51 87 L70 125') + S('M249 87 L230 125') + S('M93 110 L101 52') + S('M207 110 L199 52');
+  if (TOPS.includes(t)) return S('M90 248 H210') + S('M39 223 L66 231') + S('M261 223 L234 231') + S('M91 128 L105 56') + S('M209 128 L195 56');
+  if (t === 'joggers') return S('M98 58 H202') + S('M88 246 H130') + S('M170 246 H212') + S('M150 58 V108');
+  if (t === 'cap') return S('M62 186 Q150 172 246 186') + S('M150 92 V184');
+  if (t === 'tote') return S('M80 120 H220') + S('M74 262 H226');
+  return '';
+}
+const realism = (t, k, side) => `${folds(t, side)}<rect width="300" height="300" fill="url(#weave)" opacity=".06" style="mix-blend-mode:overlay"/>${stitches(t, k)}<rect width="300" height="300" fill="url(#vol)"/>`;
+
 // ---------- kiyimni chizish ----------
 function garment(it, k, side = 'front') {
   const t = it.type, id = 'g' + (UID++), dark = shade(k.body, -.3), seam = shade(k.body, -.42);
@@ -241,21 +272,25 @@ function garment(it, k, side = 'front') {
   // shapka qaytarmasi tanadan tashqariga chiqadi, shuning uchun uni kesmasdan chizamiz
   let outside = '';
   if (t === 'beanie') { outside = deco + (side === 'front' ? it.front : it.back).map(p => PRINTS[p](kk)).join(''); deco = ''; }
-  const prints = t === 'beanie' ? '' : (side === 'front' ? it.front : it.back).map(p => PRINTS[p](kk)).join('');
+  const prints = t === 'beanie' ? '' : `<g filter="url(#ink)">${(side === 'front' ? it.front : it.back).map(p => PRINTS[p](kk)).join('')}</g>`;
   const sh = t === 'cap' || t === 'beanie' ? '' : `<rect x="0" y="0" width="300" height="300" fill="url(#shadeY)"/>`;
   return `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><clipPath id="${id}"><path d="${body}"/>${sleeveCol ? `<path d="${SLEEVES}"/>` : ''}</clipPath></defs>
     ${under}
     <path d="${body}" fill="${k.body}"/>
-    <g clip-path="url(#${id})">${deco}${prints}<rect x="0" y="0" width="300" height="300" fill="url(#shadeX)"/>${sh}</g>
+    <g clip-path="url(#${id})">${deco}${prints}${realism(t, k, side)}<rect x="0" y="0" width="300" height="300" fill="url(#shadeX)"/>${sh}</g>
     ${outside}${over}
-    <path d="${body}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${body}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="1.2" stroke-linejoin="round"/><path d="${body}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="4" stroke-linejoin="round" filter="url(#foldS)"/>
   </svg>`;
 }
 function silhouette(it, k, z) {
   return `<div style="transform:translateZ(${z}px)"><svg viewBox="0 0 300 300" aria-hidden="true"><path d="${SHAPES[it.type]}" fill="${shade(k.body, -.45)}"/></svg></div>`;
 }
+const img = (src, alt = '') => `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" draggable="false">`;
 function turntable(it, k, { dur = 9, delay = 0, depth = 5 } = {}) {
+  const ph = it.photos || {};
+  if (ph.front) return `<div class="spin" style="--d:${dur}s;--delay:${delay}s;--t:2px">
+    <div class="face front">${img(ph.front, it.name)}</div><div class="face back">${img(ph.back || ph.front, it.name)}</div></div><div class="floor" style="--d:${dur}s;--delay:${delay}s"></div>`;
   const layers = [-depth * .6, 0, depth * .6].map(z => silhouette(it, k, z)).join('');
   return `<div class="spin" style="--d:${dur}s;--delay:${delay}s;--t:${depth}px">
     <div class="face front">${garment(it, k, 'front')}</div>${layers}
@@ -299,8 +334,15 @@ const api = {
     return j.products || defaultProducts();
   },
   async saveProducts(list) {
-    if (!REMOTE) { store.set('pa_db_products', list); return list; }
+    if (!REMOTE) {
+      try { localStorage.setItem('pa_db_products', JSON.stringify(list)); } catch { throw new ApiError("Brauzer xotirasi to'ldi: namuna rejimida ko'p rasm sig'maydi. Serverni ulang yoki rasmlar sonini kamaytiring"); }
+      return list;
+    }
     return (await req('/api/products', { method: 'PUT', body: { products: list } })).products;
+  },
+  async uploadPhoto(data) {
+    if (!REMOTE) return data;
+    return (await req('/api/photos', { method: 'POST', body: { data } })).url;
   },
   async register(b) {
     if (REMOTE) return req('/api/register', { method: 'POST', body: b });
@@ -398,7 +440,7 @@ function renderGrid() {
     return `<button class="card" style="--rc:${r.c}" data-id="${it.id}" aria-label="${esc(it.name)}, ${r.n}, ${fmt(it.price)}">
       <div class="top"><span>${(CATS[it.cat] || '').split(' ')[0]}</span><span class="price">${fmt(it.price)}</span></div>
       ${out ? '<span class="ribbon out">TUGAGAN</span>' : it.limited ? '<span class="ribbon">CHEKLANGAN</span>' : ''}
-      <div class="stage">${turntable(it, k, { dur: 10, delay: -(i * 1.7) % 10 })}</div>
+      ${it.photos?.model ? `<div class="photo">${img(it.photos.model, it.name)}</div>` : `<div class="stage">${turntable(it, k, { dur: 10, delay: -(i * 1.7) % 10 })}</div>`}
       <div class="dots">${it.vars.map(x => `<i style="background:${x.body}"></i>`).join('')}</div>
       <div class="info"><div class="name">${esc(it.name)}</div><div class="sub">${r.n}</div></div>
       <div class="strip"></div></button>`;
@@ -441,6 +483,7 @@ function updStock() {
 function drawInspect() {
   const { it, vi } = cur, k = it.vars[vi], r = RAR[it.rar] || RAR.oddiy;
   $('#iStage').innerHTML = turntable(it, k, { dur: 12, depth: 8 });
+  $('#iModel').innerHTML = it.photos?.model ? `<div class="modelshot">${img(it.photos.model, it.name + ' modelda')}</div>` : '';
   $('#iSpec').innerHTML = [['Rang', k.n], ['Logo joyi', it.logo], ['Mato', it.mat], ['Turkum', CATS[it.cat]]].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join('');
   $('#iSkins').innerHTML = it.vars.map((x, i) => `<button class="skin" style="--rc:${r.c}" aria-pressed="${i === vi}" data-vi="${i}">${garment(it, x, 'front')}<span>${x.n}</span></button>`).join('');
 }
@@ -670,6 +713,9 @@ function drawAdminMenu() {
         <div class="stockrow">${Object.keys(p.stock).map(s => `<label>${s}<input class="ainput" type="number" min="0" data-stock="${s}" value="${p.stock[s]}"></label>`).join('')}
           <span class="note" style="padding-bottom:10px">Jami: <b>${stockTotal(p)}</b> ta</span></div>
         <div class="pcolors">${d.colors.concat(Object.keys(C).filter(k => !d.colors.includes(k) && !C[k].sleeve === !C[d.colors[0]].sleeve)).map(k => `<label><input type="checkbox" data-color="${k}" ${p.colors.includes(k) ? 'checked' : ''}><i style="background:${C[k].body}"></i>${C[k].n}</label>`).join('')}</div>
+        <div class="pphotos">${[['model', 'Modelda'], ['front', 'Old tomon'], ['back', 'Orqa tomon']].map(([sl, n]) => `<div class="pslot">${n}
+          <label class="pv">${p.photos?.[sl] ? img(p.photos[sl]) : '<span>+</span>'}<input type="file" accept="image/jpeg,image/png,image/webp" data-photo="${sl}" aria-label="${n} rasmini yuklash"></label>
+          ${p.photos?.[sl] ? `<button data-phdel="${sl}">Olib tashlash</button>` : ''}</div>`).join('')}</div>
         <div class="pacts">
           <label class="mini" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-f="active" ${p.active !== false ? 'checked' : ''}> Menyuda ko'rinadi</label>
           <label class="mini" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-f="limited" ${p.limited ? 'checked' : ''}> Cheklangan</label>
@@ -697,8 +743,31 @@ function onAdminInput(e) {
   }
   $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor';
 }
-document.addEventListener('change', e => { if (e.target.closest('#adminBody .prow')) onAdminInput(e); if (e.target.dataset.ost) changeStatus(e.target.dataset.ost, e.target.value); });
+document.addEventListener('change', e => { if (e.target.dataset.photo) return onPhoto(e); if (e.target.closest('#adminBody .prow')) onAdminInput(e); if (e.target.dataset.ost) changeStatus(e.target.dataset.ost, e.target.value); });
 document.addEventListener('input', e => { const t = e.target; if (t.closest('#adminBody .prow') && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'checkbox'))) onAdminInput(e); });
+function compress(file, max = 1100) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      res(c.toDataURL('image/jpeg', REMOTE ? .86 : .72));
+    };
+    im.onerror = () => rej(new Error("Rasmni o'qib bo'lmadi"));
+    im.src = u;
+  });
+}
+async function onPhoto(e) {
+  const t = e.target, row = t.closest('[data-pi]'), f = t.files?.[0]; if (!row || !f) return;
+  const p = draft[+row.dataset.pi];
+  try {
+    toast('Rasm yuklanmoqda…');
+    const url = await api.uploadPhoto(await compress(f, t.dataset.photo === 'model' ? 1400 : 1000));
+    p.photos = { ...(p.photos || {}), [t.dataset.photo]: url };
+    drawAdminMenu(); $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor'; toast('Rasm qo\'shildi. "Saqlash"ni bosing', '#3fb871');
+  } catch (x) { toast(x.message); }
+}
 async function changeStatus(no, st) {
   try { const o = await api.setStatus(no, st); const i = aOrders.findIndex(x => x.no === no); aOrders[i] = o; drawAdminOrders(); setProducts(await api.products()); renderAll(); toast(`${no}: ${STATUS[st]}`); }
   catch (x) { toast(x.message); }
@@ -736,7 +805,8 @@ document.addEventListener('click', async e => {
   else if (t.dataset.go) showView(t.dataset.go);
   else if (t.closest('#adminBody') && draft) {
     const row = t.closest('[data-pi]'), i = row ? +row.dataset.pi : -1;
-    if (t.dataset.pm) { const j = i + +t.dataset.pm; [draft[i], draft[j]] = [draft[j], draft[i]]; drawAdminMenu(); $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor'; }
+    if (t.dataset.phdel) { const p = draft[i]; delete p.photos[t.dataset.phdel]; drawAdminMenu(); $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor'; }
+    else if (t.dataset.pm) { const j = i + +t.dataset.pm; [draft[i], draft[j]] = [draft[j], draft[i]]; drawAdminMenu(); $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor'; }
     else if (t.hasAttribute('data-pdup')) { const c = structuredClone(draft[i]); c.id = draft[i].design + '-' + Date.now().toString(36); c.name += ' (nusxa)'; draft.splice(i + 1, 0, c); drawAdminMenu(); }
     else if (t.hasAttribute('data-pdel')) { if (confirmDel(draft[i].name)) { draft.splice(i, 1); drawAdminMenu(); $('#saveNote').textContent = 'Saqlanmagan o\'zgarishlar bor'; } }
     else if (t.hasAttribute('data-padd')) {
