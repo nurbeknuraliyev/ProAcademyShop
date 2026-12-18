@@ -204,12 +204,12 @@ for(const o of D.buildings){
   const ext=o.r[0];let cx=0,cz=0;const n=ext.length/2;for(let i=0;i<ext.length;i+=2){cx+=ext[i];cz+=ext[i+1]}cx/=n;cz/=n;
   const st=styleFor(o,cx,cz);const B=wallBuf[st];const y0=o.m||0,y1=Math.max(o.h,y0+2.5);
   const floorH=3.3,bay=3.6*4/4;
-  for(const ring of o.r){const pts=v2(ring);
+  for(let ri=0;ri<o.r.length;ri++){const ring=o.r[ri];const pts=v2(ring);
     // signed area in (x,z): positive => CCW (x right, z down) ...
     let A=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];A+=a.x*b.y-b.x*a.y}
     let acc=0;
     for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const L=a.distanceTo(b);if(L<.05)continue;
-      let nx=(b.y-a.y)/L,nz=-(b.x-a.x)/L;if(A>0){nx=-nx;nz=-nz} // outward
+      let nx=(b.y-a.y)/L,nz=-(b.x-a.x)/L;if((A>0)!==(ri===0)){nx=-nx;nz=-nz} // outward
       const u0=acc/(bay*4),u1=(acc+L)/(bay*4),v0=y0/(floorH*4),v1=y1/(floorH*4);acc+=L;
       const P=[[a.x,y0,a.y,u0,v0],[b.x,y0,b.y,u1,v0],[b.x,y1,b.y,u1,v1],[a.x,y1,a.y,u0,v1]];
       // triangle winding so that face normal == outward

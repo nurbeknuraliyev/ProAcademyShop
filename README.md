@@ -14,7 +14,7 @@ Brauzerda ishlaydigan 3D garaj, ikki mashina bilan:
 
 `/street/` sahifasida Toshkentdagi Amir Temur shoh ko'chasining 3D modeli bor (~5 km). Binolar, yo'llar va yashil hududlar OpenStreetMap va Overture Maps ma'lumotlaridan olingan (© OpenStreetMap hissadorlari, ODbL). Mashinani klaviatura yoki ekrandagi tugmalar bilan haydash mumkin.
 
-`/yunusobod/` sahifasida butun Yunusobod tumani (38 400 bino) bor. Bino tarhlari OpenStreetMap'dan olingan, ranglar va ko'p balandliklar taxminiy. Google 3D tugmasi foydalanuvchining o'z Map Tiles API kaliti bilan Google'ning fotorealistik 3D xaritasini ochadi; kalit faqat brauzerda saqlanadi. `tiles3d.js` — [3d-tiles-renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) 0.5.5 (Apache-2.0) to'plami.
+`/yunusobod/` sahifasida butun Yunusobod tumani (38 400 bino) bor. Bino tarhlari OpenStreetMap'dan olingan, ranglar va ko'p balandliklar taxminiy. Google 3D tugmasi foydalanuvchining o'z Map Tiles API kaliti bilan Google'ning fotorealistik 3D xaritasini ochadi; kalit faqat brauzerda saqlanadi. Qo'shimcha modullar `yunusobod/mods/` ichida: qidiruv va bino kartasi, piyoda rejimi, yorug'lik effektlari (GTAO, bloom, real quyosh), kaskadli soyalar, fasadlar, daraxtlar, ko'cha jihozlari, harakatlanuvchi mashinalar, piyodalar, Sentinel-2 sun'iy yo'ldosh qatlami (EOX, s2cloudless 2016, CC BY 4.0). `tiles3d.js` — [3d-tiles-renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) 0.5.5 (Apache-2.0) to'plami.
 
 ## Litsenziya va mualliflik
 
