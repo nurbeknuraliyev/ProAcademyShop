@@ -24,4 +24,4 @@ Tekshiruv butunlay brauzerda ishlaydi, sayt ochilmaydi va hech qayerga ma'lumot 
 
 ## Ishga tushirish
 
-`index.html` ni brauzerda oching. Testlar: `node test.js`.
+`index.html` ni yuklab olib, Chrome (yoki boshqa brauzer)da oching. U bitta fayl, boshqa fayl kerak emas. Testlar: `node test.js` (`analyzer.js` dagi kod `index.html` ichida ham bor).
