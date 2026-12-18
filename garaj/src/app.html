@@ -16,7 +16,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #brand small{letter-spacing:.32em;color:var(--gold);font-size:10.5px;text-transform:uppercase}
 #brand h1{font:500 26px/1.1 Georgia,serif;margin:4px 0 2px}
 #brand p{color:var(--muted);font-size:12.5px}
-#list{position:fixed;top:132px;left:18px;bottom:96px;width:300px;display:flex;flex-direction:column;overflow:hidden}
+.cars{display:flex;gap:6px;margin-top:8px}.cars button{flex:1;font:inherit;font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer}
+.cars button.on{background:rgba(210,178,115,.18);border-color:rgba(210,178,115,.6);color:#f3dfb4}
+.credit{font-size:11px;color:var(--muted);margin-top:12px!important}.credit a{color:#c9b085}
+#list{position:fixed;top:148px;left:18px;bottom:96px;width:300px;display:flex;flex-direction:column;overflow:hidden}
 #list .hd{padding:12px 12px 8px}
 #search{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--text);font:inherit}
 #search:focus{outline:none;border-color:var(--gold)}
@@ -98,8 +101,8 @@ body.in-game #gamebar{display:flex}
 
 <header id="brand" class="glass">
   <small>Lyuks garaj</small>
-  <h1>V12 sedan</h1>
-  <p>Bosing — tanlash, ikki marta bosing — ajratish yoki joyiga qo'yish.</p>
+  <h1 id="brandTitle">Garaj</h1>
+  <div class="cars"><button data-car="konsept">Realistik sport-kar</button><button data-car="sedan">V12 sedan · 84 qism</button></div>
 </header>
 
 <aside id="list" class="glass">

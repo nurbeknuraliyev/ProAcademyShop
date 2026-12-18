@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (s) => document.querySelector(s);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -248,8 +249,16 @@ const garage = new THREE.Group(); scene.add(garage);
 }
 
 /* ---------------- Parts system ---------------- */
-const carRoot = new THREE.Group(); carRoot.position.y = 0.06; scene.add(carRoot);
-const parts = [], byId = {};
+const cars = {}; let cur = null;
+function beginCar(key, cfg) { const root = new THREE.Group(); root.position.y = cfg.y ?? 0.06; scene.add(root); cur = { key, root, parts: [], byId: {}, ...cfg }; cars[key] = cur; return cur; }
+let parts = [], byId = {}, movable = [], carRoot = null, curCar = null;
+beginCar('sedan', {
+  title: "V12 sedan", kicker: "Lyuks garaj", paintMats: [M.paint], glassMats: [M.glass],
+  credit: "Model kod bilan qurilgan (Three.js). Rasmiy logotiplar ishlatilmagan.",
+  specs: `<div class="kicker">Umumiy ma'lumot</div><h2>V12 lyuks sedan</h2>
+    <p class="muted">Phantom VIII texnik ma'lumotlariga asoslangan sxematik model: ichki mexanizmlar eng ko'p (84 qism). Qismni tanlang yoki ikki marta bosib ajrating.</p>
+    <dl class="specs"><dt>Dvigatel</dt><dd>6.75 L V12, ikki turbo</dd><dt>Quvvat</dt><dd>571 o.k. (420 kW)</dd><dt>Moment</dt><dd>900 N·m / 1700 ayl.</dd><dt>Uzatma</dt><dd>8 pog'onali avtomat</dd><dt>0–100 km/s</dt><dd>5.3 s</dd><dt>Uzunlik / baza</dt><dd>5762 / 3552 mm</dd><dt>Massa</dt><dd>≈ 2560 kg</dd></dl>`,
+});
 const SYS = {
   kuzov: "Kuzov va oynalar", yorug: "Yoritish va panjara", salon: "Salon", dvigatel: "V12 dvigatel",
   transmissiya: "Transmissiya va chiqarish", elektr: "Yoqilg'i va elektr", gildirak: "G'ildiraklar va tormozlar", shassi: "Shassi va podveska", karkas: "Asos",
@@ -257,9 +266,18 @@ const SYS = {
 function part(id, name, sys, info, out, blockers, build) {
   const g = new THREE.Group(); g.name = id; build(g);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.pid = id; } });
-  carRoot.add(g);
+  cur.root.add(g);
+  if (!out) out = autoOut(g);
   const p = { id, name, sys, info, out: V(...out), blockers, group: g, t: 0, target: 0, removable: true };
-  parts.push(p); byId[id] = p; return p;
+  cur.parts.push(p); cur.byId[id] = p; return p;
+}
+function autoOut(g) {
+  g.updateMatrixWorld(true);
+  const c = new THREE.Box3().setFromObject(g).getCenter(V()); cur.root.worldToLocal(c);
+  const h = V(c.x, 0, c.z), L = h.length(), d = L > 0.08 ? h.clone().normalize() : V();
+  const o = d.multiplyScalar(0.9 + L * 0.45); o.z *= 1.35;
+  o.y = 0.45 + Math.max(0, c.y - 0.45) * 1.3;
+  return [o.x, o.y, o.z];
 }
 const I = (mat, mass, desc) => ({ mat, mass, desc });
 
@@ -637,9 +655,12 @@ const frame = part('frame', "Alyuminiy kuzov karkasi (spaceframe)", 'karkas', I(
 frame.removable = false;
 
 /* ---------------- Relations ---------------- */
-for (const p of parts) p.under = [];
-for (const p of parts) for (const b of p.blockers) byId[b].under.push(p);
-const movable = parts.filter((p) => p.removable);
+function finalize(car) {
+  for (const p of car.parts) p.under = [];
+  for (const p of car.parts) for (const b of p.blockers) car.byId[b].under.push(p);
+  car.movable = car.parts.filter((p) => p.removable);
+}
+finalize(cur);
 const removed = () => movable.filter((p) => p.target === 1).length;
 const attachedBlockers = (p) => p.blockers.map((b) => byId[b]).filter((b) => b.target === 0);
 const missingBelow = (p) => p.under.filter((q) => q.target === 1);
@@ -746,9 +767,7 @@ const infoEl = $('#info');
 function renderInfo() {
   const p = selected;
   if (!p) {
-    infoEl.innerHTML = `<div class="kicker">Umumiy ma'lumot</div><h2>V12 lyuks sedan</h2>
-    <p class="muted">Phantom VIII texnik ma'lumotlariga asoslangan model. Qismni tanlang yoki ikki marta bosib ajrating.</p>
-    <dl class="specs"><dt>Dvigatel</dt><dd>6.75 L V12, ikki turbo</dd><dt>Quvvat</dt><dd>571 o.k. (420 kW)</dd><dt>Moment</dt><dd>900 N·m / 1700 ayl.</dd><dt>Uzatma</dt><dd>8 pog'onali avtomat</dd><dt>0–100 km/s</dt><dd>5.3 s</dd><dt>Uzunlik / baza</dt><dd>5762 / 3552 mm</dd><dt>Massa</dt><dd>≈ 2560 kg</dd><dt>Qismlar</dt><dd>${movable.length} + karkas</dd></dl>`;
+    infoEl.innerHTML = curCar.specs + `<dl class="specs"><dt>Qismlar</dt><dd>${movable.length} + asos</dd></dl><p class="credit">${curCar.credit}</p>`;
     return;
   }
   const bl = attachedBlockers(p), mb = missingBelow(p);
@@ -793,12 +812,20 @@ $('#btnAssemble').onclick = () => { if (game) return; runWaves(0); };
 $('#btnNext').onclick = () => !game && stepNext();
 $('#btnPrev').onclick = () => !game && stepPrev();
 $('#tStrict').onchange = (e) => { strict = e.target.checked; };
-$('#tXray').onchange = (e) => { const on = e.target.checked; for (const m of [M.paint]) { m.transparent = on; m.opacity = on ? 0.12 : 1; m.depthWrite = !on; m.needsUpdate = true; } M.glass.opacity = on ? 0.1 : 0.45; };
+let xray = false;
+function applyXray() {
+  for (const car of Object.values(cars)) {
+    for (const m of car.paintMats) { m.transparent = xray; m.opacity = xray ? 0.12 : 1; m.depthWrite = !xray; m.needsUpdate = true; }
+    for (const m of car.glassMats) { if (m.transmission) { m.userData.tr ??= m.transmission; m.transmission = xray ? 0 : m.userData.tr; m.transparent = xray; m.opacity = xray ? 0.08 : 1; m.needsUpdate = true; } else m.opacity = xray ? 0.1 : 0.45; }
+  }
+}
+$('#tXray').onchange = (e) => { xray = e.target.checked; applyXray(); };
 $('#tRotate').onchange = (e) => { controls.autoRotate = e.target.checked; };
 document.querySelectorAll('[data-cam]').forEach((b) => (b.onclick = () => { const [p, t] = PRESETS[b.dataset.cam]; tweenCam(p.clone(), t.clone()); }));
 document.querySelectorAll('[data-paint]').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('[data-paint]').forEach((x) => x.classList.remove('on')); b.classList.add('on');
-  M.paint.color.set(b.dataset.paint); M.paint.metalness = b.dataset.paint === '#e9e8e3' ? 0.2 : 0.55;
+  for (const car of Object.values(cars)) for (const m of car.paintMats) m.color.set(b.dataset.paint);
+  M.paint.metalness = b.dataset.paint === '#e9e8e3' ? 0.2 : 0.55;
 }));
 $('#togglePanel').onclick = () => document.body.classList.toggle('show-list');
 
@@ -833,6 +860,118 @@ $('#btnGame').onclick = () => { if (!game) startGame(); };
 $('#gHint').onclick = () => { if (!game) return; game.hints++; const ok = movable.filter((p) => p.target === 1 && canInstall(p)); flash(ok); toast("Hozir o'rnatish mumkin: " + ok.slice(0, 4).map((p) => p.name).join(', ') + (ok.length > 4 ? '…' : '')); };
 $('#gQuit').onclick = () => { game = null; document.body.classList.remove('in-game'); runWaves(0, 200); };
 $('#winClose').onclick = () => $('#win').classList.remove('show');
+
+
+/* ---------------- Car switching ---------------- */
+function activate(key) {
+  const car = cars[key]; if (!car) return;
+  clearInterval(busyTimer);
+  if (game) { game = null; document.body.classList.remove('in-game'); }
+  for (const c of Object.values(cars)) c.root.visible = c === car;
+  curCar = car; parts = car.parts; byId = car.byId; movable = car.movable; carRoot = car.root; history = [];
+  hovered = null; selected = null; selPass.selectedObjects = [];
+  $('#brandTitle').textContent = car.title;
+  document.querySelectorAll('[data-car]').forEach((b) => b.classList.toggle('on', b.dataset.car === key));
+  buildList(); select(null);
+  tweenCam(PRESETS.umumiy[0].clone(), PRESETS.umumiy[1].clone());
+}
+
+/* ---------------- Realistic concept car (glTF, CC-BY 4.0) ---------------- */
+const CI = (mat, mass, desc) => I(mat, mass, desc);
+const sideName = (c) => (c.endsWith('L') ? 'chap' : "o'ng");
+function conceptDefs() {
+  const D = [
+    ['wipers', "Oyna tozalagichlar", 'kuzov', ['BodyWindshieldWipers', 'BodyWindshieldWipersBase'], [], [0.6, 1.6, 0], CI("Po'lat richag, rezina cho'tka", "≈ 2 kg", "Elektr motor bilan harakatlanadigan ikki cho'tka; yomg'ir datchigi tezlikni avtomatik tanlaydi.")],
+    ['hood', "Kapot", 'kuzov', ['BodyHood', 'BodyHoodInterior01', 'BodyHoodInterior02', 'BodyHoodUnder', 'BodyHoodTopgrill'], [], [1.3, 1.9, 0], CI("Uglerod tola + alyuminiy, ko'p qatlamli lak", "≈ 12 kg", "Old bo'linmani yopadi; ichki tomonida qattiqlik qovurg'alari va havo kanali panjarasi bor.")],
+    ['headlights', "Old faralar (LED)", 'yorug', ['BodyHeadlights'], ['hood'], null, CI("LED modullar, polikarbonat linza", "≈ 5 kg", "Ingichka LED chiziqli faralar: yaqin/uzoq nur va kunduzgi chiroq bitta korpusda.")],
+    ['windshield', "Old oyna", 'kuzov', ['BodyWindshield', 'BodyWindshieldGasket'], ['wipers', 'hood'], [0.9, 2.2, 0], CI("Laminatlangan shisha, rezina zichlagich", "≈ 16 kg", "Ikki qatlamli xavfsiz shisha: sinsa ham bo'laklari plyonkada ushlanib qoladi. Kuzov qattiqligining bir qismi.")],
+    ['roof', "Tom paneli", 'kuzov', ['BodyRoofPanel'], ['windshield'], [0, 2.7, 0], CI("Uglerod tola", "≈ 6 kg", "Yengil uglerod tolali tom — og'irlik markazini pasaytiradi.")],
+    ['rearWindow', "Orqa oyna", 'kuzov', ['BodyRearwindow'], [], [-1.0, 2.2, 0], CI("Toblangan shisha", "≈ 7 kg", "Orqa ko'rinish oynasi; ichida isitgich iplari.")],
+    ['rearSideWin', "Orqa yon oynalar", 'kuzov', ['BodyWindowsRearSides'], [], [-0.6, 1.8, 0], CI("Toblangan shisha", "≈ 4 kg", "Kabina orqasidagi qo'zg'almas yon oynalar.")],
+    ['taillights', "Orqa chiroqlar", 'yorug', ['BodyTaillights', 'BodyTaillightsPanels', 'BodyTurnsignalsRear'], [], [-1.4, 0.7, 0], CI("LED, akril", "≈ 4 kg", "Butun kenglik bo'ylab LED chiziq: gabarit, tormoz va burilish signallari.")],
+    ['rearInner', "Orqa bo'lim ichki panellari", 'salon', ['InteriorRearHatch', 'InteriorRearPanels'], ['rearWindow'], [-1.2, 1.5, 0], CI("Kompozit, gilam qoplama", "≈ 8 kg", "Orqa bagaj/dvigatel bo'limini salondan ajratuvchi panellar.")],
+    ['rearBody', "Orqa kuzov paneli", 'kuzov', ['BodyRearPanelsColor1'], ['rearWindow', 'rearSideWin', 'taillights', 'rearInner'], [-1.9, 0.9, 0], CI("Uglerod tola, lak", "≈ 15 kg", "Orqa qanotlar va orqa yuzni birlashtirgan katta panel; diffuzor tomon havoni yo'naltiradi.")],
+    ['seats', "O'rindiqlar (2 ta)", 'salon', ['InteriorSeatsColor1', 'InteriorSeatsColor2', 'InteriorSeatsFrame1', 'InteriorSeatsFrame2'], ['roof'], [0, 1.9, 0], CI("Charm/alkantara, uglerod karkas", "≈ 30 kg", "Sport o'rindiqlar: yon tayanchlar burilishda tanani ushlab turadi; karkas uglerod tolali.")],
+    ['steeringWheel', "Rul g'ildiragi", 'salon', ['InteriorSteeringCylinder', 'InteriorSteeringHandleL', 'InteriorSteeringHandleR'], ['roof'], [0.3, 1.7, -0.3], CI("Charm, alyuminiy lepestoklar", "≈ 3 kg", "Rul va uzatmalarni almashtirish lepestoklari; markazida havo yostiqchasi.")],
+    ['display', "Asboblar displeyi", 'salon', ['InteriorSteeringDash'], ['steeringWheel'], null, CI("Raqamli ekran", "≈ 2 kg", "Tezlik, aylanish va navigatsiya ko'rsatkichlari chiqadigan haydovchi displeyi.")],
+    ['column', "Rul kolonkasi", 'salon', ['InteriorSteeringBase', 'InteriorSteeringDashColumn'], ['steeringWheel'], null, CI("Po'lat val, kardan sharnirlar", "≈ 6 kg", "Rul aylanishini rul reykasiga uzatadi; zarbada buklanadi.")],
+    ['pedals', "Pedallar", 'salon', ['InteriorPedalAccel', 'InteriorPedalAccelArm', 'InteriorPedalBrake', 'InteriorPedalBrakeArm'], ['column'], null, CI("Alyuminiy, rezina qoplama", "≈ 2 kg", "Gaz pedali elektron (drive-by-wire), tormoz pedali gidravlik kuchaytirgichga ulangan.")],
+    ['dash', "Asboblar paneli", 'salon', ['InteriorDashMid', 'InteriorDashSides'], ['display', 'column', 'windshield'], [0.7, 1.6, 0], CI("Charm, kompozit karkas", "≈ 14 kg", "Ichida havo kanallari, multimedia bloki va yo'lovchi havo yostiqchasi joylashgan.")],
+    ['mats', "Pol gilamlari", 'salon', ['InteriorFloormats'], ['seats', 'pedals'], null, CI("Gilam, rezina asos", "≈ 3 kg", "Polni himoya qiladi va shovqinni kamaytiradi.")],
+    ['console', "Markaziy tunnel va konsol", 'salon', ['InteriorMid'], ['seats', 'dash'], null, CI("Kompozit, charm", "≈ 9 kg", "O'rindiqlar orasidagi tunnel: ichidan simlar va sovutish quvurlari o'tadi.")],
+    ['engine', "Dvigatel / kuch agregati", 'dvigatel', ['Engine'], ['rearBody', 'rearInner'], null, CI("Alyuminiy korpus", "≈ 180 kg", "Avtomobilni harakatga keltiruvchi asosiy agregat; podramnikka tebranish so'ndiruvchi tayanchlar orqali o'rnatilgan.")],
+  ];
+  for (const s of ['L', 'R']) {
+    const sn = s === 'L' ? 'chap' : "o'ng", z = s === 'L' ? -1 : 1;
+    D.push(['mirror' + s, `Yon ko'zgu (${sn})`, 'kuzov', [`BodyDoor${s}Mirror`, `BodyDoor${s}MirrorColor1`, `BodyDoor${s}MirrorColor2`], [], [0.3, 1.0, z * 1.9], CI("Kompozit korpus, isitgichli oyna", "≈ 1.5 kg", "Elektr sozlanadigan va buklanadigan ko'zgu; ko'r zona ogohlantirish chirog'i bor.")]);
+    D.push(['handle' + s, `Eshik tutqichi (${sn})`, 'kuzov', [`BodyDoor${s}Handle01`, `BodyDoor${s}Handle02`], [], [0, 0.7, z * 2.6], CI("Alyuminiy", "≈ 0.4 kg", "Yashirin tutqich: yaqinlashganda chiqadi, aerodinamikani buzmaydi.")]);
+    D.push(['doorWin' + s, `Eshik oynasi (${sn})`, 'kuzov', [`BodyDoor${s}Window`, `BodyDoor${s}WindowGasket`], ['doorTrim' + s], [0, 1.6, z * 1.6], CI("Toblangan shisha, rezina zichlagich", "≈ 4 kg", "Eshik ochilganda biroz pastga tushadigan ramkasiz oyna.")]);
+    D.push(['doorTrim' + s, `Eshik ichki qoplamasi (${sn})`, 'salon', [1, 2, 3, 4, 5, 6].map((i) => `InteriorDoor${s}0${i}`), [], [0, 0.9, z * 1.3], CI("Charm, alkantara, alyuminiy", "≈ 6 kg", "Ichki tutqich, oyna tugmalari va karman. Ostida oyna ko'targich mexanizmi joylashgan.")]);
+    D.push(['door' + s, `Eshik (${sn})`, 'kuzov', [`BodyDoor${s}Color1`, `BodyDoor${s}Color2`], ['mirror' + s, 'handle' + s, 'doorWin' + s, 'doorTrim' + s], [0, 0.4, z * 2.2], CI("Uglerod tola + alyuminiy, yon zarba to'sini", "≈ 22 kg", "Ichida yon zarbadan himoyalovchi to'sin va eshik qulfi joylashgan.")]);
+  }
+  D.push(['sidePanels', "Yon panellar va ostonalar", 'kuzov', ['BodyPanelsColor2'], ['doorL', 'doorR'], null, CI("Uglerod tola", "≈ 10 kg", "Eshiklar ostidagi qora panellar — havoni orqa radiatorlarga yo'naltiradi.")]);
+  D.push(['pillars', "Ustunlar va kabina ramkasi", 'kuzov', ['BodyPillars'], ['roof', 'windshield', 'rearWindow', 'rearSideWin', 'doorWinL', 'doorWinR'], [0, 2.3, 0], CI("Yuqori mustahkam po'lat", "≈ 20 kg", "A va C ustunlar: ag'darilishda kabinani himoya qiladi.")]);
+  D.push(['cage', "Xavfsizlik karkasi va pol", 'salon', ['InteriorCage', 'InteriorPillar', 'InteriorFloor'], ['console', 'mats', 'seats', 'pillars', 'sidePanels'], [0, 1.3, 0], CI("Uglerod tolali monokok", "≈ 70 kg", "Kabinaning ichki qobig'i va pol — haydovchini o'rab turuvchi qattiq kapsula.")]);
+  const WN = { FrontL: "old chap", FrontR: "old o'ng", RearL: "orqa chap", RearR: "orqa o'ng" };
+  for (const c of Object.keys(WN)) {
+    const nm = WN[c];
+    D.push(['tire' + c, `Shina, ${nm}`, 'gildirak', [`@tire:Wheel${c}`], [], null, CI("Rezina aralashma, po'lat kord", "≈ 12 kg", "Past profilli sport shina; protektor naqshi suvni chetga chiqarib, aquaplaningni kamaytiradi.")]);
+    D.push(['rim' + c, `Disk (quyma), ${nm}`, 'gildirak', [`Wheel${c}Rim`], ['tire' + c], null, CI("Zarb bilan shakllangan alyuminiy", "≈ 11 kg", "Yengil diskning ochiq parraklari tormozlarni sovutadi.")]);
+    D.push(['pad' + c, `Tormoz suporti, ${nm}`, 'gildirak', [`Wheel${c}BrakePad`], ['rim' + c], null, CI("Alyuminiy monoblok, ko'p porshenli", "≈ 4 kg", "Porshenlar kolodkalarni diskka siqadi — harakat energiyasi issiqlikka aylanadi.")]);
+    D.push(['disc' + c, `Tormoz diski, ${nm}`, 'gildirak', [`Wheel${c}BrakeDisc`], ['pad' + c], null, CI("Keramik-uglerod (ventilyatsiyali)", "≈ 6 kg", "Ichidagi kanallar havo o'tkazib, disk qizib ketishining oldini oladi.")]);
+  }
+  D.push(['axles', "O'qlar va yarim o'qlar", 'transmissiya', ['Axles'], ['engine', 'discFrontL', 'discFrontR', 'discRearL', 'discRearR'], [0, 0.35, 0], CI("Po'lat, SHRUS sharnirlar", "≈ 30 kg", "Agregatdan g'ildiraklarga aylanish momentini uzatadi.")]);
+  return D;
+}
+async function loadConcept(onProgress) {
+  const gltf = await new GLTFLoader().loadAsync('models/konsept.glb', (e) => e.total && onProgress && onProgress(e.loaded / e.total));
+  const model = gltf.scene;
+  for (const n of ['License_Plate', 'InteriorSteeringEmblem']) { const o = model.getObjectByName(n); if (o) o.removeFromParent(); }
+  model.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(model), size = box.getSize(V());
+  if (size.z > size.x) model.rotation.y = Math.PI / 2;
+  model.updateMatrixWorld(true); box.setFromObject(model); size = box.getSize(V());
+  model.scale.setScalar(4.7 / size.x);
+  model.updateMatrixWorld(true); box.setFromObject(model);
+  const c = box.getCenter(V()); model.position.set(-c.x, 0.06 - box.min.y, -c.z); model.updateMatrixWorld(true);
+  const hc = new THREE.Box3().setFromObject(model.getObjectByName('BodyHood')).getCenter(V());
+  if (hc.x < 0) { model.rotation.y += Math.PI; model.position.x *= -1; model.position.z *= -1; model.updateMatrixWorld(true); }
+  const paint = new Set(), glass = new Set();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (/^Paint 1/.test(m.name)) paint.add(m);
+      if (m.name === 'Glass') { glass.add(m); m.thickness = 0.002; }
+      if (m.name === 'Hardware') { m.emissive.set(0); m.emissiveMap = null; m.needsUpdate = true; }
+      if (m.map) m.map.anisotropy = 8;
+    }
+  });
+  const car = beginCar('konsept', {
+    y: 0, title: "Realistik sport-kar", paintMats: [...paint], glassMats: [...glass],
+    credit: `3D model: "Car Concept" — Eric Chadwick / Darmstadt Graphics Group, <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">CC-BY 4.0</a> (asos: Unity Fan, CC0). Logotiplar olib tashlangan.`,
+    specs: `<div class="kicker">Umumiy ma'lumot</div><h2>Realistik sport-kar</h2>
+      <p class="muted">Professional 3D model: haqiqiy teksturalar, lak, shisha va metall materiallari. Kuzov, salon va g'ildiraklar qismlarga ajraladi. Qismni tanlang yoki ikki marta bosib ajrating.</p>
+      <dl class="specs"><dt>Turi</dt><dd>2 eshikli, 2 o'rindiqli konsept</dd><dt>Kuzov</dt><dd>Uglerod tola va alyuminiy</dd><dt>Disklar</dt><dd>Quyma, ventilyatsiyali tormozlar</dd></dl>`,
+  });
+  car.root.add(model); model.updateMatrixWorld(true);
+  car.root.remove(model);
+  const holder = new THREE.Group(); // keeps world transforms while parts are attached
+  holder.add(model); model.updateMatrixWorld(true);
+  const find = (n) => {
+    if (n.startsWith('@tire:')) { const w = model.getObjectByName(n.slice(6)); return w && w.children.find((ch) => !ch.name.startsWith(n.slice(6))); }
+    return model.getObjectByName(n);
+  };
+  const defs = conceptDefs();
+  const objs = defs.map((d) => d[3].map(find).filter(Boolean));
+  defs.forEach((d, i) => {
+    const [id, name, sys, , blockers, out, info] = d;
+    part(id, name, sys, info, out, blockers, (g) => { for (const o of objs[i]) g.attach(o); });
+  });
+  const fr = part('frame', "Asosiy kuzov va podramnik", 'karkas', CI("Uglerod tolali monokok, alyuminiy podramniklar", "≈ 150 kg", "Avtomobil asosi: boshqa barcha qismlar shunga o'rnatiladi, shuning uchun u ajratilmaydi."), [0, 0, 0], [], (g) => g.attach(model));
+  fr.removable = false;
+  finalize(car); car.root.visible = false;
+  return car;
+}
 
 /* ---------------- Picking ---------------- */
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -899,6 +1038,12 @@ function loop() {
   composer.render();
   requestAnimationFrame(loop);
 }
-buildList(); refreshUI();
-requestAnimationFrame(() => { loop(); setTimeout(() => $('#loader').classList.add('done'), 300); });
-window.__garage = { parts, byId, runWaves, select, tweenCam, PRESETS, camera, controls };
+activate('sedan');
+const ld = $('#loader div');
+loadConcept((f) => { ld.textContent = `YUKLANMOQDA ${Math.round(f * 100)}%`; })
+  .then(() => { activate('konsept'); })
+  .catch((e) => { console.error(e); toast("Realistik modelni yuklab bo'lmadi — sxematik sedan ko'rsatildi", 'warn'); })
+  .finally(() => $('#loader').classList.add('done'));
+document.querySelectorAll('[data-car]').forEach((b) => (b.onclick = () => activate(b.dataset.car)));
+requestAnimationFrame(loop);
+window.__garage = { cars, activate, runWaves, select, tweenCam, PRESETS, camera, controls, get parts() { return parts; } };
