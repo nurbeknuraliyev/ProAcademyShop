@@ -17,6 +17,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 #brand h1{font:500 26px/1.1 Georgia,serif;margin:4px 0 2px}
 #brand p{color:var(--muted);font-size:12.5px}
 .cars{display:flex;gap:6px;margin-top:8px}.cars button{flex:1;font:inherit;font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer}
+.city{position:fixed;z-index:20;top:18px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:600;padding:11px 16px;border-radius:10px;backdrop-filter:blur(8px);border:1px solid rgba(210,178,115,.6);background:rgba(30,26,20,.75);color:#f3dfb4;text-decoration:none;text-align:center}.city:hover{background:rgba(80,64,40,.85)}@media(max-width:900px){.city{top:auto;bottom:86px}}
 .cars button.on{background:rgba(210,178,115,.18);border-color:rgba(210,178,115,.6);color:#f3dfb4}
 .credit{font-size:11px;color:var(--muted);margin-top:12px!important}.credit a{color:#c9b085}
 #list{position:fixed;top:148px;left:18px;bottom:96px;width:300px;display:flex;flex-direction:column;overflow:hidden}
@@ -104,6 +105,7 @@ body.in-game #gamebar{display:flex}
   <h1 id="brandTitle">Garaj</h1>
   <div class="cars"><button data-car="konsept">Realistik sport-kar</button><button data-car="sedan">V12 sedan · 84 qism</button></div>
 </header>
+<a class="city" href="street/">Shahar: Amir Temur ko'chasida haydash →</a>
 
 <aside id="list" class="glass">
   <div class="hd"><input id="search" placeholder="Qism qidirish…" autocomplete="off"></div>
