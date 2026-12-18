@@ -81,6 +81,13 @@ worker/worker.js Cloudflare Worker (server)
 worker/wrangler.toml  CLI orqali joylash sozlamalari
 ```
 
+## Haqiqiy fotolar
+
+Admin panel → "Menyu, narx va qoldiq" bo'limida har bir tovarga uchta rasm yuklash mumkin: **Modelda** (kiyimni kiygan odam), **Old tomon** va **Orqa tomon**. Rasm brauzerning o'zida kichraytiriladi (JPEG, 1000–1400 px), keyin "Saqlash" bosiladi.
+- Model surati bo'lsa, katalog kartasida va ko'rib chiqish oynasida chizma o'rniga shu surat chiqadi.
+- Old/orqa rasmlar bo'lsa, ular 3D aylanuvchi ko'rinishda chizma o'rnini egallaydi. Fon oq yoki shaffof bo'lgan mahsulot suratlari eng yaxshi chiqadi.
+- Server rejimida rasmlar KV'da `photo:<id>` kaliti bilan saqlanadi (`POST /api/photos`, `GET /api/photos/<id>`, bitta rasm 1,5 MB gacha). Namuna rejimida esa brauzer xotirasiga faqat bir nechta rasm sig'adi.
+
 ## Eslatmalar
 
 - **SMS tasdiqlash yo'q**: akkaunt telefon raqami + parol bilan ochiladi, raqam haqiqatan egasiniki ekani tekshirilmaydi. Parolni tiklash ham yo'q.
