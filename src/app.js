@@ -13,11 +13,13 @@ const RAR = {
   akademik:  { n: 'Akademik',     c: '#eb4b4b', o: 5 },
   oltin:     { n: 'Oltin seriya', c: '#e4ae39', o: 6 },
 };
-const CATS = { all: 'Hammasi', futbolka: 'Futbolka va polo', xudi: 'Xudi va svitshot', kurtka: 'Kurtkalar', shim: 'Shimlar', aksessuar: 'Aksessuarlar' };
+const CATS = { all: 'Hammasi', rasmiy: 'Pidjak va rasmiy', futbolka: 'Futbolka va polo', xudi: 'Xudi va sviterlar', kurtka: 'Kurtkalar', shim: 'Shimlar', aksessuar: 'Aksessuarlar' };
 const STATUS = { yangi: 'Yangi', tasdiqlandi: 'Tasdiqlandi', tayyor: 'Tayyor', yetkazildi: 'Yetkazildi', bekor: 'Bekor qilindi' };
 
 // Akademiya ranglari: to'q ko'k, qirollik ko'ki (sayt rangi), qalqon kumushi, oltin hoshiya, grafit, oq, bordo
 const C = {
+  cream: { n: 'Krem', body: '#e9e2d0', trim: '#13224a', ink: '#13224a', acc: '#5a1a26' },
+  charcoal: { n: "Ko'mir", body: '#33373f', trim: '#1d2027', ink: '#e7eaf0', acc: '#c9a54a' },
   navy:  { n: "To'q ko'k", body: '#13224a', trim: '#0b1530', ink: '#eef1f7', acc: '#c9a54a' },
   royal: { n: "Qirollik ko'ki", body: '#1e4fd8', trim: '#113064', ink: '#ffffff', acc: '#e6c66d' },
   white: { n: 'Oq', body: '#f1f3f7', trim: '#13224a', ink: '#13224a', acc: '#1e4fd8' },
@@ -78,6 +80,30 @@ const DESIGNS = [
   { id: 'c03', type: 'scarf', name: 'Akademiya sharfi', rar: 'talaba', cat: 'aksessuar', price: 129000, oneSize: true,
     desc: "Universitet sharfi: akademiya ranglaridagi chiziqlar, bir uchida gerb, ikkinchisida PROACADEMY.",
     mat: "Jun aralash, to'qilgan", logo: "Ikki uchida", front: ['scarfEnds'], back: ['scarfEnds'], colors: ['navy', 'bordo', 'black'] },
+  { id: 'r01', type: 'blazer', name: 'Akademiya pidjagi', rar: 'akademik', cat: 'rasmiy', price: 890000,
+    desc: "Klassik universitet blazeri: ko'krak cho'ntagida kashta qilingan gerb, oltin tugmalar, ichida oq ko'ylak va akademiya galstugi bilan.",
+    mat: "Jun aralash gabardin, ipak astar", logo: "Ko'krak cho'ntagi, kashta nishon", front: ['blazerBadge'], back: [], colors: ['navy', 'bordo', 'charcoal'] },
+  { id: 'r02', type: 'tie', name: 'Akademiya galstugi', rar: 'magistr', cat: 'rasmiy', price: 139000, oneSize: true,
+    desc: "Diagonal chiziqli an'anaviy universitet galstugi, pastki qismida kichik qalqon.",
+    mat: 'Ipak, 8 sm', logo: 'Pastki qism, kichik gerb', front: ['tieCrest'], back: ['tieLabel'], colors: ['navy', 'bordo', 'black'] },
+  { id: 'r03', type: 'vest', name: 'Sviter-jilet', rar: 'professor', cat: 'rasmiy', price: 259000,
+    desc: "Ko'ylak ustidan kiyiladigan V-yoqali to'qilgan jilet: o'rilgan naqsh, chap ko'krakda kichik qalqon.",
+    mat: "Merinos jun aralash", logo: "Chap ko'krak, kashta", front: ['vestMono'], back: ['neckMotto'], colors: ['cream', 'navy', 'silver'] },
+  { id: 'k01', type: 'cardigan', name: 'Kutubxona kardigani', rar: 'magistr', cat: 'xudi', price: 329000,
+    desc: "Tugmali kardigan: chap ko'krakda monogram qalqon, ikki cho'ntak, orqada yoysimon PROACADEMY.",
+    mat: "Paxta-jun aralash, to'qilgan", logo: "Chap ko'krak + orqa", front: ['monoLC'], back: ['backArch'], colors: ['cream', 'navy', 'charcoal'] },
+  { id: 'k02', type: 'quarterzip', name: 'Yarim zamokli sviter', rar: 'talaba', cat: 'xudi', price: 279000,
+    desc: "Tik yoqali, ko'krakkacha zamokli sviter: chap ko'krakda PROACADEMY yozuvi va qalqon, orqada yelka bo'ylab yozuv.",
+    mat: "80% paxta, 20% poliester · 320 g/m²", logo: "Chap ko'krak, yozuv bilan", front: ['qzWord'], back: ['backWord'], colors: ['navy', 'silver', 'black'] },
+  { id: 'k03', type: 'rugby', name: 'Regbi futbolka', rar: 'professor', cat: 'futbolka', price: 239000,
+    desc: "Keng chiziqli regbi futbolka: oq yoqa, chap ko'krakda gerb, orqada katta 27 raqami.",
+    mat: "Qalin paxta · 280 g/m²", logo: "Chap ko'krak + orqa raqam", front: ['patchLC'], back: ['backNumber'], colors: ['navy', 'bordo', 'royal'] },
+  { id: 'j03', type: 'track', name: 'Sport kurtka', rar: 'talaba', cat: 'kurtka', price: 349000,
+    desc: "Sport kurtka: yenglarda ikki oltin chiziq, chap ko'krakda qalqon, orqada katta PROACADEMY.",
+    mat: 'Poliester trikotaj', logo: "Chap ko'krak + orqa", front: ['monoLC'], back: ['backWordBig'], colors: ['navy', 'black', 'bordo'] },
+  { id: 'b02', type: 'backpack', name: 'Talaba ryukzagi', rar: 'magistr', cat: 'aksessuar', price: 299000, oneSize: true,
+    desc: "Noutbuk bo'limli ryukzak: old cho'ntakda gerb, ostida PROACADEMY yozuvi.",
+    mat: "Suv o'tkazmaydigan neylon, 22 l", logo: "Old cho'ntak", front: ['packFront'], back: [], colors: ['navy', 'black', 'charcoal'] },
   { id: 'b01', type: 'tote', name: 'Kutubxona sumkasi', rar: 'oddiy', cat: 'aksessuar', price: 79000, oneSize: true,
     desc: "Kitob va konspektlar uchun kanop sumka: katta monogram gerb, ostida PROACADEMY · KUTUBXONA.",
     mat: 'Kanop · 280 g/m²', logo: "Old tomon markazi", front: ['toteFront'], back: ['toteBack'], colors: ['natural', 'black', 'navy'] },
@@ -123,7 +149,11 @@ const SHAPES = {
   scarf: 'M108 40 Q150 72 192 40 L198 74 L194 262 L166 262 L166 86 Q150 92 134 86 L134 262 L106 262 L102 74 Z',
   tote: 'M78 112 L222 112 L230 272 L70 272 Z',
 };
-SHAPES.longsleeve = SHAPES.sweat; SHAPES.hoodie = SHAPES.sweat; SHAPES.zip = SHAPES.sweat;
+SHAPES.blazer = 'M104 52 L130 42 L150 60 L170 42 L196 52 L238 80 L262 226 L234 234 L212 130 L214 268 L86 268 L88 130 L66 234 L38 226 L62 80 Z';
+SHAPES.vest = 'M108 54 L130 44 L150 120 L170 44 L192 54 Q186 104 210 130 L210 262 L90 262 L90 130 Q114 104 108 54 Z';
+SHAPES.tie = 'M141 30 L159 30 L162 52 L170 236 L150 270 L130 236 L138 52 Z';
+SHAPES.backpack = 'M92 84 Q92 62 114 60 L186 60 Q208 62 208 84 L214 262 Q214 274 202 274 L98 274 Q86 274 86 262 Z';
+SHAPES.longsleeve = SHAPES.sweat; SHAPES.cardigan = SHAPES.sweat; SHAPES.quarterzip = SHAPES.sweat; SHAPES.rugby = SHAPES.sweat; SHAPES.track = SHAPES.sweat; SHAPES.hoodie = SHAPES.sweat; SHAPES.zip = SHAPES.sweat;
 SHAPES.bomber = SHAPES.sweat; SHAPES.varsity = SHAPES.sweat; SHAPES.polo = SHAPES.tee;
 const SLEEVES = 'M104 54 L62 80 L38 226 L66 234 L90 128 Z M196 54 L238 80 L262 226 L234 234 L210 128 Z';
 
@@ -180,6 +210,13 @@ const PRINTS = {
   scarfEnds: (k) => at(120, 226, .26, mono(k.ink, k.acc, k.body)) + at(180, 214, 1, T('PROACADEMY', { s: 8.5, ls: 1.4, c: k.ink }), -90),
   toteFront: (k) => at(150, 182, .9, mono(k.ink, k.acc, k.body)) + T('PROACADEMY', { x: 150, y: 248, s: 15, ls: 3, c: k.ink }) + T('KUTUBXONA', { x: 150, y: 262, s: 7, ls: 4, c: k.acc }),
   toteBack: (k) => T('ET DOCERE ET DISCERE', { x: 150, y: 196, s: 10, ls: 2, c: k.ink, f: 'Alfa Slab One, serif', w: 400 }),
+  blazerBadge: (k) => at(181, 108, .3, patch()) + T('PROACADEMY', { x: 181, y: 133, s: 4.6, ls: 1, c: k.acc }),
+  tieCrest: (k) => `<rect x="138" y="206" width="24" height="26" fill="${k.body}"/>` + at(150, 220, .2, mono(k.acc, k.ink, k.body)),
+  tieLabel: (k) => `<rect x="140" y="170" width="20" height="40" rx="2" fill="#f1f3f7"/>` + at(150, 190, 1, T('PROACADEMY', { s: 3.4, ls: .3, c: k.body }), -90),
+  vestMono: (k) => at(180, 104, .26, mono(k.ink, k.acc, k.body)),
+  qzWord: (k) => at(182, 98, .26, mono(k.ink, k.acc, k.body)) + T('PROACADEMY', { x: 182, y: 124, s: 7.5, ls: 1.4, c: k.ink }),
+  backNumber: (k) => T('PROACADEMY', { x: 150, y: 96, s: 12, ls: 3, c: '#f1f3f7', st: k.body, sw: 3 }) + T('27', { x: 150, y: 190, s: 84, c: '#f1f3f7', st: k.body, sw: 4, f: 'Alfa Slab One, serif', w: 400 }),
+  packFront: (k) => at(150, 196, .55, mono(k.ink, k.acc, k.body)) + T('PROACADEMY', { x: 150, y: 248, s: 11, ls: 2.4, c: k.ink }),
   backWord: (k) => T('PROACADEMY', { x: 150, y: 86, s: 15, ls: 3, c: k.ink }) + T('QONUN · ADOLAT · JAMIYAT XAVFSIZLIGI', { x: 150, y: 99, s: 5.2, ls: 1, c: k.acc }),
   neckMotto: (k) => T('ET DOCERE ET DISCERE', { x: 150, y: 82, s: 6, ls: 1.6, c: k.ink }) + at(150, 98, .14, mono(k.ink, k.acc, k.body)),
   backEmblem: (k) => at(150, 150, 1.2, mono(k.ink, k.acc, k.body)),
@@ -193,7 +230,7 @@ const PRINTS = {
 };
 
 // ---------- realizm: burmalar, choklar, mato ----------
-const TOPS = ['sweat', 'hoodie', 'zip', 'bomber', 'varsity', 'longsleeve'];
+const TOPS = ['sweat', 'hoodie', 'zip', 'bomber', 'varsity', 'longsleeve', 'cardigan', 'quarterzip', 'rugby', 'track', 'blazer'];
 function folds(t, side) {
   const D = (d, w = 11, o = .55) => `<path d="${d}" stroke="#000" stroke-opacity="${o}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   const L = (d, w = 9, o = .22) => `<path d="${d}" stroke="#fff" stroke-opacity="${o}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
@@ -203,6 +240,10 @@ function folds(t, side) {
   if (TOPS.includes(t)) f = D('M94 134 Q112 176 104 230') + D('M206 134 Q188 176 196 230') + D('M100 240 Q126 228 150 242 Q174 228 200 240', 7, .26)
     + D('M64 120 Q78 136 68 160', 6, .3) + D('M236 120 Q222 136 232 160', 6, .3) + D('M48 190 Q62 200 74 186', 6, .32) + D('M252 190 Q238 200 226 186', 6, .32)
     + L('M128 120 Q120 170 130 222', 14) + L('M178 126 Q184 170 174 216', 10, .1) + L('M56 110 Q48 160 50 210', 6, .1) + L('M244 110 Q252 160 250 210', 6, .1);
+  if (t === 'blazer') f += D('M118 160 Q122 200 112 250', 8, .3) + D('M182 160 Q178 200 188 250', 8, .3);
+  if (t === 'vest') f = D('M100 140 Q112 190 104 240') + D('M200 140 Q188 190 196 240') + L('M126 140 Q120 190 128 240', 12);
+  if (t === 'tie') f = L('M146 60 Q144 150 148 240', 6, .25);
+  if (t === 'backpack') f = D('M92 240 Q150 266 208 240', 10, .35) + L('M120 100 Q130 96 160 98', 10, .2);
   if (t === 'joggers') f = D('M102 160 Q116 170 130 160', 7, .3) + D('M170 160 Q184 170 198 160', 7, .3) + D('M108 210 Q118 218 128 208', 6, .26) + D('M172 208 Q182 218 192 210', 6, .26)
     + D('M150 112 Q148 140 152 160', 8, .3) + L('M112 70 Q106 150 110 240', 10, .12) + L('M186 70 Q194 150 190 240', 10, .12);
   if (t === 'cap') f = D('M70 180 Q72 120 110 100', 12, .25) + L('M120 104 Q140 96 168 100', 12, .22) + D('M80 186 Q150 176 220 186', 6, .3);
@@ -218,6 +259,7 @@ function stitches(t, k) {
   if (TOPS.includes(t)) return S('M90 248 H210') + S('M39 223 L66 231') + S('M261 223 L234 231') + S('M91 128 L105 56') + S('M209 128 L195 56');
   if (t === 'joggers') return S('M98 58 H202') + S('M88 246 H130') + S('M170 246 H212') + S('M150 58 V108');
   if (t === 'cap') return S('M62 186 Q150 172 246 186') + S('M150 92 V184');
+  if (t === 'backpack') return S('M96 100 L92 262') + S('M204 100 L208 262');
   if (t === 'tote') return S('M80 120 H220') + S('M74 262 H226');
   return '';
 }
@@ -242,7 +284,7 @@ function garment(it, k, side = 'front') {
     if (side === 'front' && t === 'tee') deco += `<path d="M128 38 Q150 56 172 38 Q150 64 128 38Z" fill="${k.trim}"/>`;
     if (side === 'back' && t === 'tee') deco += `<path d="M128 38 Q150 46 172 38 Q150 52 128 38Z" fill="${k.trim}"/>`;
   }
-  if (['sweat', 'hoodie', 'zip', 'bomber', 'varsity', 'longsleeve'].includes(t)) {
+  if (['sweat', 'hoodie', 'zip', 'bomber', 'varsity', 'longsleeve', 'cardigan', 'quarterzip', 'rugby', 'track'].includes(t)) {
     const rib = t === 'varsity' || t === 'bomber' ? k.trim : shade(k.body, -.18);
     deco += `<path d="M90 128 L104 54 M210 128 L196 54" stroke="${seam}" stroke-width="1.2" fill="none"/>`;
     deco += `<path d="M90 250 L210 250 L210 262 L90 262Z M38 226 L66 234 L64 246 L36 238Z M262 226 L234 234 L236 246 L264 238Z" fill="${rib}"/>`;
@@ -256,7 +298,7 @@ function garment(it, k, side = 'front') {
       if (t === 'hoodie' || t === 'zip') over = `<path d="M118 54 Q150 30 182 54 Q150 72 118 54Z" fill="${shade(k.body, -.5)}"/><path d="M142 62 L139 104 M158 62 L161 104" stroke="${k.acc}" stroke-width="2.2" stroke-linecap="round"/>`;
     } else {
       if (t === 'hoodie' || t === 'zip') over = `<path d="M108 72 Q102 12 150 10 Q198 12 192 72 Q150 86 108 72Z" fill="${shade(k.body, -.06)}" stroke="${seam}" stroke-width="1.2"/><path d="M150 12 V80" stroke="${seam}" stroke-width="1.2"/>`;
-      else deco += `<path d="M130 44 Q150 52 170 44 Q150 58 130 44Z" fill="${rib}"/>`;
+      else if (t !== 'quarterzip' && t !== 'track') deco += `<path d="M130 44 Q150 52 170 44 Q150 58 130 44Z" fill="${rib}"/>`;
     }
   }
   if (t === 'polo') {
@@ -268,6 +310,44 @@ function garment(it, k, side = 'front') {
   if (t === 'beanie') deco += `<rect x="72" y="182" width="156" height="56" rx="6" fill="${shade(k.body, -.12)}"/><rect x="72" y="182" width="156" height="56" rx="6" fill="url(#knit)"/>` + Array.from({ length: 25 }, (_, i) => `<path d="M${78 + i * 6} 186 V234" stroke="${seam}" stroke-width=".8"/>`).join('') + `<rect x="80" y="88" width="140" height="94" fill="url(#knit)"/>`;
   if (t === 'scarf') deco += Array.from({ length: 10 }, (_, i) => `<path d="M${109 + i * 2.6} 262 v10 M${169 + i * 2.6} 262 v10" stroke="${k.trim}" stroke-width="1.4"/>`).join('');
   if (t === 'tote') deco += `<path d="M78 128 H222" stroke="${seam}" stroke-width="1" stroke-dasharray="2 2"/>`;
+
+  if (t === 'rugby') deco = [70, 118, 166, 214].map(y => `<rect x="0" y="${y}" width="300" height="24" fill="${k.acc}" opacity=".95"/>`).join('') + deco
+    + (side === 'front' ? `<path d="M126 42 L150 70 L174 42 L188 50 L160 78 L150 70 L140 78 L112 50Z" fill="#f1f3f7"/><rect x="145" y="64" width="10" height="40" fill="#f1f3f7"/><circle cx="150" cy="78" r="2" fill="#9aa0a8"/><circle cx="150" cy="94" r="2" fill="#9aa0a8"/>`
+      : `<path d="M122 42 Q150 36 178 42 L180 54 Q150 50 120 54Z" fill="#f1f3f7"/>`);
+  if (t === 'cardigan') {
+    deco += `<rect x="0" y="0" width="300" height="300" fill="url(#knit)"/><path d="M100 196 h34 v34 h-34z M166 196 h34 v34 h-34z" fill="none" stroke="${seam}" stroke-width="1.4"/>`;
+    if (side === 'front') deco += `<path d="M130 44 L150 150 L170 44 Q150 56 130 44Z" fill="#e9ecf1"/><path d="M130 44 L148 150 L148 262 M170 44 L152 150 L152 262" stroke="${shade(k.body, -.2)}" stroke-width="7" fill="none"/>` + [168, 192, 216, 240].map(y => `<circle cx="150" cy="${y}" r="3" fill="${k.acc}" stroke="${seam}" stroke-width=".8"/>`).join('');
+  }
+  if (t === 'quarterzip' || t === 'track') {
+    if (side === 'front') deco += `<path d="M128 38 L172 38 L174 56 Q150 62 126 56Z" fill="${shade(k.body, -.12)}"/><path d="M150 40 V${t === 'track' ? 250 : 112}" stroke="${seam}" stroke-width="2.4"/><path d="M150 40 V${t === 'track' ? 250 : 112}" stroke="#c8ccd3" stroke-width=".8" stroke-dasharray="1.5 1.5"/><rect x="147" y="${t === 'track' ? 70 : 104}" width="6" height="12" rx="2" fill="#c8ccd3"/>`;
+    else deco += `<path d="M128 38 L172 38 L174 56 Q150 52 126 56Z" fill="${shade(k.body, -.12)}"/>`;
+  }
+  if (t === 'track') deco += `<path d="M98 58 L72 230 M106 60 L80 232 M202 58 L228 230 M194 60 L220 232" stroke="${k.acc}" stroke-width="4"/>`;
+  if (t === 'blazer') {
+    deco += `<path d="M88 130 L104 54 M212 130 L196 54" stroke="${seam}" stroke-width="1.2" fill="none"/>`;
+    if (side === 'front') {
+      deco += `<path d="M132 44 L150 62 L168 44 L156 150 L150 154 L144 150 Z" fill="#f4f5f7"/>`
+        + `<path d="M146 60 L154 60 L156 70 L153 140 L150 146 L147 140 L144 70Z" fill="${k.trim}"/><path d="M145 80 L155 74 M145 96 L155 90 M145 112 L155 106 M146 128 L154 122" stroke="${k.acc}" stroke-width="2.4"/><path d="M146 60 L154 60 L155 68 L145 68Z" fill="${shade(k.trim, -.2)}"/>`
+        + `<path d="M130 42 L110 66 L124 80 L114 92 L148 158 L144 64 Z" fill="${shade(k.body, -.28)}" stroke="${shade(k.body, .25)}" stroke-width="1.2"/><path d="M170 42 L190 66 L176 80 L186 92 L152 158 L156 64 Z" fill="${shade(k.body, -.28)}" stroke="${shade(k.body, .25)}" stroke-width="1.2"/>`
+        + `<path d="M150 158 L150 268" stroke="${seam}" stroke-width="1.2"/>` + [182, 214].map(y => `<circle cx="158" cy="${y}" r="3.6" fill="${k.acc}" stroke="${shade(k.acc, -.4)}" stroke-width="1"/>`).join('')
+        + `<path d="M98 206 h40 l-1 7 h-38z M162 206 h40 l-1 7 h-38z" fill="${shade(k.body, -.12)}" stroke="${seam}" stroke-width="1"/><path d="M166 124 h30 v3 h-30z" fill="${seam}"/>`
+        + `<path d="M38 226 L66 234 M262 226 L234 234" stroke="${seam}" stroke-width="1.2"/>` + [40, 46, 52].map(x => `<circle cx="${x + 10}" cy="${222 + (x - 40) / 3}" r="1.6" fill="${k.acc}"/>`).join('');
+    } else deco += `<path d="M150 46 V268 M150 200 L150 268" stroke="${seam}" stroke-width="1.2"/><path d="M128 44 Q150 50 172 44 L172 52 Q150 58 128 52Z" fill="${shade(k.body, -.12)}"/>`;
+  }
+  if (t === 'vest') {
+    deco += `<rect x="0" y="0" width="300" height="300" fill="url(#knit)"/>`
+      + [100, 130, 160, 190, 220].map(x => `<path d="M${x} 130 q6 10 0 20 q-6 10 0 20 q6 10 0 20 q-6 10 0 20 q6 10 0 20 q-6 10 0 20" stroke="${shade(k.body, -.22)}" stroke-width="3" fill="none"/>`).join('')
+      + `<path d="M90 250 H210 V262 H90Z" fill="${shade(k.body, -.15)}"/><path d="M108 54 Q114 104 90 130 M192 54 Q186 104 210 130" stroke="${shade(k.body, -.15)}" stroke-width="8" fill="none"/>`
+      + (side === 'front' ? `<path d="M130 44 L150 120 L170 44 Q150 50 130 44Z" fill="#f1f3f7"/><path d="M130 44 L150 120 L170 44" stroke="${k.trim}" stroke-width="7" fill="none"/><path d="M130 44 L150 120 L170 44" stroke="${k.acc}" stroke-width="1.4" fill="none"/>`
+        : `<path d="M130 44 Q150 52 170 44" stroke="${shade(k.body, -.15)}" stroke-width="7" fill="none"/>`);
+  }
+  if (t === 'tie') deco += Array.from({ length: 14 }, (_, i) => `<path d="M100 ${20 + i * 20} L210 ${80 + i * 20}" stroke="${k.acc}" stroke-width="5"/><path d="M100 ${28 + i * 20} L210 ${88 + i * 20}" stroke="${k.ink}" stroke-width="1.4" opacity=".7"/>`).join('')
+    + `<path d="M141 30 L159 30 L161 50 L139 50Z" fill="${shade(k.body, -.25)}"/>`;
+  if (t === 'backpack') {
+    under = `<path d="M126 60 Q126 36 150 36 Q174 36 174 60" fill="none" stroke="${k.trim}" stroke-width="7"/>` + (side === 'back' ? '' : `<path d="M100 70 Q86 150 98 270 M200 70 Q214 150 202 270" stroke="${shade(k.trim, -.2)}" stroke-width="12" fill="none"/>`);
+    if (side === 'front') deco += `<path d="M104 150 Q104 138 116 138 L184 138 Q196 138 196 150 L198 252 Q198 262 188 262 L112 262 Q102 262 102 252 Z" fill="${shade(k.body, -.08)}" stroke="${seam}" stroke-width="1.4"/><path d="M106 150 Q150 142 194 150" stroke="${k.acc}" stroke-width="2"/><path d="M96 92 Q150 80 204 92" stroke="${seam}" stroke-width="2.4" fill="none"/><path d="M96 92 Q150 80 204 92" stroke="#c8ccd3" stroke-width=".8" stroke-dasharray="1.5 1.5" fill="none"/>`;
+    else deco += `<path d="M110 70 Q104 160 112 262 M190 70 Q196 160 188 262" stroke="${shade(k.trim, -.1)}" stroke-width="16" fill="none"/><rect x="112" y="96" width="76" height="120" rx="10" fill="${shade(k.body, -.15)}" stroke="${seam}"/>`;
+  }
 
   // shapka qaytarmasi tanadan tashqariga chiqadi, shuning uchun uni kesmasdan chizamiz
   let outside = '';
