@@ -223,7 +223,12 @@
     .cats button { width: auto; flex: none; gap: 6px; white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
     .cats button[aria-pressed=true] { border-bottom-color: var(--brand); }
     .rar { flex-direction: row; flex-wrap: wrap; }
-    nav.tabs button { padding: 0 10px; font-size: 13px; letter-spacing: .08em; }
+    nav.tabs { flex: 1; overflow-x: auto; margin-left: 0; scrollbar-width: none; }
+    nav.tabs button { padding: 0 8px; font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+    .topbar { gap: 8px; padding: 0 10px; }
+    .userbtn, .cartbtn { padding: 0 8px; }
+    aside.filters { padding: 8px; }
+    aside.filters .ftitle, aside.filters .rar, aside.filters select { display: none; }
     .brand div { display: none; }
     .cartbtn .sum { display: none; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
