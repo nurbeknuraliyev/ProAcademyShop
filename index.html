@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayt xavfsizligi tekshiruvchi</title>
+<meta name="claude:search" content="Havola xavfsizligini tekshiruvchi: URL kiritiladi va 0-100 xavf balli bilan Xavfsiz, Shubhali yoki Xavfli daraja ko'rsatiladi. Phishing, shubhali domen, IP manzil va brend taqlidi kabi belgilar ro'yxati chiqadi. URL checker, phishing link scanner.">
+<style>
+  :root {
+    --bg: #f4f2ee; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e0da;
+    --low: #1f8a4c; --medium: #c98a0b; --high: #c4342d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { --bg: #151514; --card: #1f1f1d; --ink: #f1efe9; --muted: #a09e98; --line: #33322f; }
+  }
+  :root[data-theme=dark] { --bg: #151514; --card: #1f1f1d; --ink: #f1efe9; --muted: #a09e98; --line: #33322f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; font-size: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  button { font-size: 16px; min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; font-weight: 600; }
+  .examples { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .examples a { color: inherit; margin-right: 10px; display: inline-block; padding: 10px 0; cursor: pointer; text-decoration: underline dotted; }
+  .result { margin-top: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: none; }
+  .head { display: flex; align-items: center; gap: 20px; }
+  .score { font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 14px; }
+  .host { color: var(--muted); font-size: 14px; word-break: break-all; margin-top: 6px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--line); margin: 20px 0 8px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+  ul { list-style: none; padding: 0; margin: 16px 0 0; }
+  li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .pts { min-width: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .t { font-weight: 600; } .d { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .note { margin-top: 28px; font-size: 13px; color: var(--muted); }
+  .err { color: var(--high); margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sayt xavfsizligi tekshiruvchi</h1>
+  <p class="sub">Havolani kiriting, ilova uni phishing va firibgarlik belgilariga tekshirib, xavf darajasini ko'rsatadi.</p>
+  <form id="f">
+    <input id="u" type="text" placeholder="https://example.com" autocomplete="off" aria-label="URL">
+    <button type="submit">Tekshirish</button>
+  </form>
+  <div class="examples">Misollar:
+    <a data-u="https://kun.uz">kun.uz</a>
+    <a data-u="http://paypa1-login-verify.xyz/account/update">paypa1-login-verify.xyz</a>
+    <a data-u="http://192.168.4.17/payme/confirm.apk">IP + .apk</a>
+  </div>
+  <div id="err" class="err"></div>
+  <section id="r" class="result" aria-live="polite">
+    <div class="head">
+      <div class="score" id="score">0</div>
+      <div>
+        <span class="badge" id="badge"></span>
+        <div class="host" id="host"></div>
+      </div>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <ul id="list"></ul>
+  </section>
+  <p class="note">Bu tekshiruv URL tuzilishiga qarab evristik baho beradi va saytni o'zini ochmaydi. 100% kafolat emas: shubha bo'lsa, shaxsiy ma'lumot yoki karta raqamini kiritmang.</p>
+</main>
+<script src="analyzer.js"></script>
+<script>
+  const colors = { low: 'var(--low)', medium: 'var(--medium)', high: 'var(--high)' };
+  const $ = id => document.getElementById(id);
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function run(value) {
+    const res = SiteSafety.analyze(value);
+    $('err').textContent = '';
+    if (!res.ok) { $('r').style.display = 'none'; $('err').textContent = res.error; return; }
+    $('r').style.display = 'block';
+    $('score').textContent = res.score;
+    $('score').style.color = colors[res.level];
+    $('badge').textContent = res.label;
+    $('badge').style.background = colors[res.level];
+    $('host').textContent = res.url;
+    $('fill').style.width = res.score + '%';
+    $('fill').style.background = colors[res.level];
+    const sorted = [...res.checks].sort((a, b) => b.points - a.points);
+    $('list').innerHTML = sorted.map(c => `<li><span class="pts" style="color:${c.points > 0 ? colors.high : colors.low}">${c.points > 0 ? '+' : ''}${c.points}</span><div><div class="t">${esc(c.title)}</div><div class="d">${esc(c.detail)}</div></div></li>`).join('')
+      || '<li><div class="d">Xavf belgisi topilmadi.</div></li>';
+  }
+  if ($('u').value) run($('u').value);
+  $('f').addEventListener('submit', e => { e.preventDefault(); run($('u').value); });
+  document.querySelectorAll('[data-u]').forEach(a => a.addEventListener('click', () => { $('u').value = a.dataset.u; run(a.dataset.u); }));
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
