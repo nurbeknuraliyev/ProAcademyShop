@@ -2,7 +2,7 @@
 
 Havola (URL) yoki faylni tekshirib, 0–100 xavf balli, darajasi va texnik tafsilotlarini ko'rsatadigan veb-ilova.
 
-Ochish: https://nurbeknuraliyev.github.io/Securityapp/tekshiruv/
+Ochish: https://nurbeknuraliyev.github.io/ProAcademyShop/tekshiruv/
 
 | Ball | Daraja |
 |------|--------|
