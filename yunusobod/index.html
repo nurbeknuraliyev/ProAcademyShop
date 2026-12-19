@@ -59,7 +59,7 @@ dialog{background:#141a22;color:var(--ink);border:1px solid rgba(255,255,255,.2)
 </div>
 <div id="hud" class="box" hidden><b id="spd">0</b> km/soat<br><span>W/↑ gaz · S/↓ orqaga · A D/← → burish · Probel tormoz</span></div>
 <div id="pad" class="padbox"><button data-k="ArrowLeft" aria-label="Chapga">◀</button><button data-k="ArrowRight" aria-label="O'ngga">▶</button><span></span><button data-k="ArrowDown" aria-label="Tormoz">⏷</button><button data-k="ArrowUp" aria-label="Gaz">⏶</button></div>
-<div id="src">Ma'lumot: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> hissadorlari, Overture Maps. Joy nomlari: Overture Maps. Ranglar, daraxtlar va ko'p balandliklar taxminiy.</div>
+<div id="src">Ma'lumot: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> hissadorlari, Overture Maps. Joy nomlari: Overture Maps, manzillar: OpenStreetMap. Ranglar, daraxtlar va ko'p balandliklar taxminiy.</div>
 <dialog id="gdlg"><form id="gform">
   <h2 style="margin:0 0 6px;font-size:22px">Google fotorealistik 3D</h2>
   <p style="margin:0;color:var(--mute)">Bu rejim Google'ning haqiqiy 3D xaritasini ko'rsatadi. Buning uchun sizning Google Maps API kalitingiz kerak:</p>
@@ -254,7 +254,7 @@ function buildTile(key,d){
       else{let cx=0,cz=0;pts.forEach(p=>{cx+=p.x;cz+=p.y});cx/=pts.length;cz/=pts.length;const rh=Math.min(3,Math.sqrt(Math.abs(THREE.ShapeUtils.area(pts)))*.14);
         for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];RP.P.push(a.x,y1,a.y,b.x,y1,b.y,cx,y1+rh,cz)}}
       fixUp(RP.P,RP.N,s0);for(let k=(RP.P.length-s0)/3;k>0;k--)RP.C.push(C.r,C.g,C.b)}
-    else{const v=.42+((rings[0][0]*7+rings[0][1])%17)/17*.18;C.setRGB(v,v*.98,v*.95);if(rc)C.set(rc);triFlat(rings,y1,RF.P,RF.N,RF.U,RF.C,C);
+    else{const v=.56+((rings[0][0]*7+rings[0][1])%17)/17*.16;C.setRGB(v,v*.98,v*.95);if(rc)C.set(rc);triFlat(rings,y1,RF.P,RF.N,RF.U,RF.C,C);
       if(roof===2){let cx=0,cz=0;pts.forEach(p=>{cx+=p.x;cz+=p.y});cx/=pts.length;cz/=pts.length;const r=Math.sqrt(Math.abs(THREE.ShapeUtils.area(pts))/Math.PI)*.85;const dm=new THREE.Mesh(new THREE.SphereGeometry(r,32,16,0,Math.PI*2,0,Math.PI/2),domeMat);dm.position.set(cx,y1,cz);dm.castShadow=true;G.add(dm)}}
   }
   WB.forEach((B,i)=>add(mesh(B.P,B.N,B.U,B.C,facMats[i],true,true)));

@@ -34,6 +34,7 @@ export default async function(ctx){
 #bcard .stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 #bcard .x{position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;font-size:22px;line-height:1;background:transparent;border:0}
 #nlbl{position:absolute;inset:0;pointer-events:none}
+.ntag.hn{background:rgba(255,255,255,.82);color:#222;border-left-color:#888;font-size:12px;padding:1px 6px}
 .ntag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;font:600 12px Manrope,system-ui,sans-serif;color:#fff;background:rgba(10,14,20,.66);padding:2px 7px;border-radius:5px;border-left:2px solid var(--acc);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .ntag::after{content:"";position:absolute;left:50%;bottom:-5px;width:1px;height:5px;background:rgba(255,255,255,.55)}
 @media(max-width:600px){#bcard{top:auto;bottom:150px;right:16px}#srch{width:calc(100vw - 32px)}}
@@ -56,8 +57,9 @@ export default async function(ctx){
       let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,sx=0,sz=0;for(let i=0;i<r.length;i+=2){const x=r[i]/10,z=r[i+1]/10;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;sx+=x;sz+=z}
       const n=r.length/2,y0=o[2]||0,h=Math.max(o[1]||0,y0+2.4);
       const pois=Array.isArray(o[8])?o[8]:null;const name=o[7]||(pois&&pois[0]&&pois[0][0])||'';
-      const f={rings,x0,z0,x1,z1,cx:sx/n,cz:sz/n,h,y0,name,ownName:o[7]||'',pois,addr:o[9]||'',roof:o[5]};
-      fp.push(f);if(name)named.push(f)}
+      const type=o[10]||(o[3]===3?"Xususiy uy":(o[3]===1&&h>=9)?"Ko'p qavatli turar-joy":h>=9?'Bino':'Bino');
+      const f={rings,x0,z0,x1,z1,cx:sx/n,cz:sz/n,h,y0,name,ownName:o[7]||'',pois,addr:o[9]||'',roof:o[5],type,hn:o[11]?String(o[11]):''};
+      fp.push(f);if(name||f.hn)named.push(f)}
     const meshes=[];tile.group.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&(bldMats.has(m.material)||(m.geometry&&m.geometry.type==='SphereGeometry')))meshes.push(m)});
     store.set(tile.key,{fp,named,meshes});
   }catch(e){console.warn('search tileBuilt',e)}});
@@ -157,8 +159,8 @@ export default async function(ctx){
   let cardF=null;
   function closeCard(){card.hidden=true;if(hl&&hl.dur===Infinity)clearHL();cardF=null}
   function openCard(f){cardF=f;const floors=Math.max(1,Math.round(f.h/3.1));
-    const title=f.ownName||(f.pois&&f.pois[0]&&f.pois[0][0])||'Nomsiz bino';
-    let html=`<button class="x" aria-label="Yopish">×</button><h2>${esc(title)}</h2>`;
+    const title=f.ownName||(f.pois&&f.pois[0]&&f.pois[0][0])||f.type;
+    let html=`<button class="x" aria-label="Yopish">×</button><h2>${esc(title)}</h2>`;if(title!==f.type)html+=`<div class="meta">${esc(f.type)}</div>`;
     if(f.addr)html+=`<div class="meta">${esc(f.addr)}</div>`;
     html+=`<div class="stats"><div><b>${f.h<10?f.h.toFixed(1):Math.round(f.h)} m</b>balandlik</div><div><b>~${floors}</b>qavat</div></div>`;
     if(f.pois&&f.pois.length){html+='<ul>';for(const [n,c] of f.pois.slice(0,12))html+=`<li>${esc(n)}${c?` <span>· ${esc(c)}</span>`:''}</li>`;if(f.pois.length>12)html+=`<li><span>yana ${f.pois.length-12} ta</span></li>`;html+='</ul>'}
@@ -183,18 +185,18 @@ export default async function(ctx){
 
   // ---------- nearby labels ----------
   const lay=document.createElement('div');lay.id='nlbl';(ctx.labelsLayer||document.body).appendChild(lay);
-  const MAXL=25,pool=[];for(let i=0;i<MAXL;i++){const d=document.createElement('div');d.className='ntag';d.style.display='none';lay.appendChild(d);pool.push({el:d,f:null,w:0})}
+  const MAXL=40,pool=[];for(let i=0;i<MAXL;i++){const d=document.createElement('div');d.className='ntag';d.style.display='none';lay.appendChild(d);pool.push({el:d,f:null,w:0})}
   let shown=[],acc=1,lastDrive=false;const v=new THREE.Vector3();
   function pick(){const T=controls.target,R=350;const cand=[];
-    for(const s of store.values())for(const f of s.named){const dx=f.cx-T.x,dz=f.cz-T.z,d2=dx*dx+dz*dz;if(d2<R*R)cand.push([d2,f])}
+    for(const s of store.values())for(const f of s.named){const dx=f.cx-T.x,dz=f.cz-T.z,d2=dx*dx+dz*dz;if(f.name?d2<R*R:d2<130*130)cand.push([f.name?d2:d2+2e4,f])}
     cand.sort((a,b)=>a[0]-b[0]);
     const W=innerWidth,H=innerHeight,rects=[],out=[];
     if(hl&&hl.f&&hl.f.name)cand.unshift([0,hl.f]);
     for(const [,f] of cand){if(out.length>=MAXL)break;if(out.includes(f))continue;
       v.set(f.cx,f.h+3,f.cz).project(camera);if(v.z>1||Math.abs(v.x)>1.02||Math.abs(v.y)>1.02)continue;
-      const sx=(v.x+1)/2*W,sy=(1-v.y)/2*H;const w=Math.min(220,f.name.length*6.6+18),h=20;const rc=[sx-w/2-3,sy-h-3,sx+w/2+3,sy+3];
+      const sx=(v.x+1)/2*W,sy=(1-v.y)/2*H;const w=Math.min(220,(f.name||f.hn).length*6.6+18),h=20;const rc=[sx-w/2-3,sy-h-3,sx+w/2+3,sy+3];
       if(rects.some(q=>rc[0]<q[2]&&rc[2]>q[0]&&rc[1]<q[3]&&rc[3]>q[1]))continue;rects.push(rc);out.push(f)}
-    shown=out;pool.forEach((p,i)=>{const f=out[i];if(p.f!==f){p.f=f||null;if(f){p.el.textContent=f.name;p.el.title=f.name}}})}
+    shown=out;pool.forEach((p,i)=>{const f=out[i];if(p.f!==f){p.f=f||null;if(f){p.el.textContent=f.name||f.hn;p.el.title=f.name||f.addr;p.el.classList.toggle('hn',!f.name)}}})}
   function place(){const W=innerWidth,H=innerHeight;
     for(const p of pool){if(!p.f){if(p.el.style.display!=='none')p.el.style.display='none';continue}
       v.set(p.f.cx,p.f.h+3,p.f.cz).project(camera);const vis=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
