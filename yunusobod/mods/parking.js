@@ -1,7 +1,7 @@
 // parking.js — realistic parking lots: lot asphalt (pk), stall markings (ps), parked cars (shared InstancedMeshes, budgeted by distance)
 export default async function(ctx){
   const THREE=ctx.THREE;
-  const CAP=2500, Y_LOT=0.085, Y_MARK=0.1, Y_CAR=0.085;
+  const CAP=2500, Y_LOT=0.085, Y_MARK=0.1, Y_CAR=0.085, NEAR_FULL=110;
 
   // ---------------------------------------------------------------- lot material (lighter, greyer asphalt with oil stains)
   function lotTexture(){
@@ -43,8 +43,11 @@ export default async function(ctx){
     h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;h=Math.imul(h,0x297a2d39);h^=h>>>15;return (h>>>0)/4294967296};
   let models=[];
   const TM=ctx.traffic&&ctx.traffic.MODELS;
-  if(TM&&TM.length>=4&&TM[0].body&&TM[0].fixed){
-    const w=[36,27,23,14];models=[0,1,2,3].map((i,k)=>({len:TM[i].len,wid:TM[i].wid,body:TM[i].body,fixed:TM[i].fixed,lights:TM[i].lights,w:w[k],bodyMat:TM[i].ib&&TM[i].ib.material,fixedMat:TM[i].ifx&&TM[i].ifx.material}));
+  // parked fleet: private cars picked from the traffic models by name (weights ~ Tashkent street mix)
+  const PARK_W={cobalt:30,gentra:17,nexia3:15,nexia1:14,nexia:15,spark:16,damas:8};
+  const TMP=TM?TM.filter(m=>m&&m.body&&m.fixed&&PARK_W[m.name]&&!m.big&&!m.beacons):[];
+  if(TMP.length){
+    models=TMP.map(m=>({name:m.name,len:m.len,wid:m.wid,body:m.body,fixed:m.fixed,lights:m.lights,lod:m.lod||null,w:PARK_W[m.name],bodyMat:m.ib&&m.ib.material,fixedMat:m.ifx&&m.ifx.material}));
   }else{ // fallback: simple sedan
     const b=new THREE.BoxGeometry(1.73,.62,4.4).translate(0,.62,0),cab=new THREE.BoxGeometry(1.5,.48,2.2).translate(0,1.17,.25);
     const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');
@@ -60,6 +63,8 @@ export default async function(ctx){
     const mk=(g,m,sh)=>{const im=new THREE.InstancedMesh(g,m,CAP);im.count=0;im.frustumCulled=false;im.castShadow=sh;im.receiveShadow=true;ctx.scene.add(im);IMs.push(im);return im};
     M.ib=mk(M.body,bodyM,true);M.ifx=mk(M.fixed,fixedM,true);M.il=M.lights?mk(M.lights,lampM,false):null;
     M.ib.setColorAt(0,new THREE.Color(1,1,1));
+    // distant parked cars use the low-detail version of the same model (no shadows)
+    if(M.lod){M.lb=mk(M.lod.body,bodyM,false);M.lfx=mk(M.lod.fixed,fixedM,false);M.ll=mk(M.lod.lights,lampM,false);M.lb.setColorAt(0,new THREE.Color(1,1,1))}
   }
   const PAL=[['#f2f2ef',42],['#c2c5c9',20],['#8e9195',8],['#141517',14],['#3a3d42',6],['#1d2b4a',3],['#c8b89a',3],['#7a1414',2],['#2f4f3a',2]];
   const PSUM=PAL.reduce((a,p)=>a+p[1],0);
@@ -105,12 +110,14 @@ export default async function(ctx){
   function refill(){
     const drv=ctx.car&&ctx.car.visible&&ctx.cs;const F=drv?ctx.cs:ctx.controls.target;lastF={x:F.x,z:F.z};
     const T=[...tiles.values()].map(t=>({t,d:Math.hypot(t.cx-F.x,t.cz-F.z)})).sort((a,b)=>a.d-b.d);
-    const n=models.map(()=>0);let total=0;
+    const n=models.map(()=>0),nl=models.map(()=>0);let total=0;
     outer:for(const {t} of T)for(const c of t.cars){if(c.u>=occ)continue;if(total>=CAP)break outer;
-      const M=models[c.mi];const k=n[c.mi]++;total++;
-      q.setFromAxisAngle(yAx,c.h);pv.set(c.x,Y_CAR,c.z);m4.compose(pv,q,sv);
-      M.ib.setMatrixAt(k,m4);M.ifx.setMatrixAt(k,m4);if(M.il)M.il.setMatrixAt(k,m4);M.ib.setColorAt(k,col.setHex(c.col))}
-    models.forEach((M,i)=>{for(const im of[M.ib,M.ifx,M.il]){if(!im)continue;im.count=n[i];im.instanceMatrix.needsUpdate=true}if(M.ib.instanceColor)M.ib.instanceColor.needsUpdate=true});
+      const M=models[c.mi];total++;
+      q.setFromAxisAngle(yAx,c.h);pv.set(c.x,Y_CAR,c.z);m4.compose(pv,q,sv);col.setHex(c.col);
+      if(M.lb&&Math.hypot(c.x-F.x,c.z-F.z)>NEAR_FULL){const k=nl[c.mi]++;M.lb.setMatrixAt(k,m4);M.lfx.setMatrixAt(k,m4);M.ll.setMatrixAt(k,m4);M.lb.setColorAt(k,col);continue}
+      const k=n[c.mi]++;M.ib.setMatrixAt(k,m4);M.ifx.setMatrixAt(k,m4);if(M.il)M.il.setMatrixAt(k,m4);M.ib.setColorAt(k,col)}
+    models.forEach((M,i)=>{for(const im of[M.ib,M.ifx,M.il]){if(!im)continue;im.count=n[i];im.instanceMatrix.needsUpdate=true}if(M.ib.instanceColor)M.ib.instanceColor.needsUpdate=true;
+      if(M.lb){for(const im of[M.lb,M.lfx,M.ll]){im.count=nl[i];im.instanceMatrix.needsUpdate=true}if(M.lb.instanceColor)M.lb.instanceColor.needsUpdate=true}});
     dirty=false;ctx.parking.drawn=total}
 
   function setNight(night){occ=occFor(night);lotM.emissiveIntensity=ctx.mat&&ctx.mat.road?ctx.mat.road.emissiveIntensity:night*.6;bodyM.envMapIntensity=1.1-night*.7;dirty=true}
@@ -121,7 +128,7 @@ export default async function(ctx){
   ctx.hooks.tileDisposed.push(tile=>{try{if(tiles.delete(tile))dirty=true}catch(e){}});
   let acc=0;
   ctx.hooks.frame.push(dt=>{try{acc+=dt;if(acc<.5)return;acc=0;
-    if(!dirty&&lastF){const drv=ctx.car&&ctx.car.visible&&ctx.cs;const F=drv?ctx.cs:ctx.controls.target;if(Math.hypot(F.x-lastF.x,F.z-lastF.z)>150)dirty=true}
+    if(!dirty&&lastF){const drv=ctx.car&&ctx.car.visible&&ctx.cs;const F=drv?ctx.cs:ctx.controls.target;if(Math.hypot(F.x-lastF.x,F.z-lastF.z)>50)dirty=true}
     if(dirty)refill()}catch(e){console.warn('parking frame',e)}});
   ctx.hooks.timeChanged.push((h,{night})=>{try{setNight(night)}catch(e){}});
 }
