@@ -27,30 +27,51 @@ export default async function(ctx){
   function lamps(L,front,rear,yh,yt,z,lw=.34,lh=.12){for(const s of[-1,1]){L.push(box(front,yh,s*z,.06,lh,lw,'#fff4dc'));L.push(box(rear,yt,s*z,.06,lh*1.1,lw,'#ff1a10'))}}
 
   const MODELS=[];
-  // 0: sedan (Cobalt/Gentra/Nexia-like proportions) 4.45 x 1.73 x 1.47
-  MODELS.push({len:4.45,wid:1.73,ht:1.47,w:62,colors:'car',...model((B,F,L)=>{
-    B.push(prof([[-2.22,.34],[2.2,.34],[2.25,.55],[2.2,.74],[1.95,.82],[.95,.93],[-1.45,.97],[-2.1,1.0],[-2.25,.86],[-2.26,.52]],1.73,.07));
-    F.push(prof([[-1.55,.92],[1.0,.9],[.12,1.37],[-.92,1.4],[-1.42,1.0]],1.5,.04,GLASS));
-    B.push(prof([[-.95,1.36],[.14,1.34],[.05,1.42],[-.85,1.45]],1.38,.03));
-    F.push(box(2.24,.42,0,.08,.16,1.62,TRIM),box(-2.27,.44,0,.08,.16,1.62,TRIM),box(2.235,.6,0,.04,.12,.6,'#202224'));
-    wheels(F,[1.36,-1.32],.31,.21,.74);lamps(L,2.2,-2.27,.68,.84,.6,.36,.11)})});
-  // 1: small hatchback (Spark/Matiz-like) 3.6 x 1.6 x 1.52
-  MODELS.push({len:3.6,wid:1.6,ht:1.52,w:15,colors:'car',...model((B,F,L)=>{
-    B.push(prof([[-1.78,.33],[1.76,.33],[1.82,.55],[1.75,.76],[1.25,.86],[.7,.95],[-1.72,1.0],[-1.82,.8],[-1.82,.5]],1.6,.07));
-    F.push(prof([[-1.68,.95],[.72,.92],[-.05,1.42],[-1.45,1.45],[-1.72,1.05]],1.42,.04,GLASS));
-    B.push(prof([[-1.5,1.4],[-.08,1.38],[-.15,1.46],[-1.42,1.5]],1.3,.03));
-    F.push(box(1.8,.42,0,.08,.16,1.5,TRIM),box(-1.83,.42,0,.08,.16,1.5,TRIM));
-    wheels(F,[1.15,-1.13],.29,.19,.68);lamps(L,1.76,-1.82,.7,.86,.55,.3,.13)})});
-  // 2: microvan (Damas-like) 3.5 x 1.4 x 1.9
-  MODELS.push({len:3.5,wid:1.4,ht:1.9,w:13,colors:'van',...model((B,F,L)=>{
+  // Uzbek fleet only: Cobalt, Nexia, Spark, Damas, Cobalt police (YPX), Damas ambulance (103) + Isuzu bus/truck (SamAuto)
+  // 0: Chevrolet Cobalt 4.48 x 1.735 x 1.51 — long high-deck notchback
+  const cobalt=(B,F,L)=>{
+    B.push(prof([[-2.24,.34],[2.2,.34],[2.25,.52],[2.21,.72],[1.98,.8],[.98,.92],[-1.48,.98],[-2.16,1.03],[-2.25,.9],[-2.27,.52]],1.735,.07));
+    F.push(prof([[-1.58,.93],[1.02,.9],[.16,1.4],[-.98,1.43],[-1.5,1.02]],1.52,.04,GLASS));
+    B.push(prof([[-1.0,1.39],[.18,1.37],[.08,1.46],[-.9,1.49]],1.4,.03));
+    F.push(box(2.235,.43,0,.08,.17,1.64,TRIM),box(-2.28,.45,0,.08,.16,1.64,TRIM),box(2.24,.6,0,.04,.1,.9,'#1b1c1e'),box(2.245,.66,0,.03,.03,.95,'#b8bcc0'));
+    wheels(F,[1.38,-1.3],.31,.21,.75);lamps(L,2.2,-2.27,.68,.88,.62,.38,.12)};
+  MODELS.push({name:'cobalt',len:4.48,wid:1.735,ht:1.51,w:34,colors:'car',...model(cobalt)});
+  // 1: Chevrolet Nexia 3 (Aveo T250 sedan) 4.31 x 1.71 x 1.5 — shorter, rounder deck
+  MODELS.push({name:'nexia',len:4.31,wid:1.71,ht:1.5,w:25,colors:'car',...model((B,F,L)=>{
+    B.push(prof([[-2.14,.34],[2.12,.34],[2.16,.54],[2.1,.74],[1.82,.83],[.9,.93],[-1.38,.97],[-2.02,.99],[-2.15,.86],[-2.16,.5]],1.71,.08));
+    F.push(prof([[-1.47,.92],[.94,.91],[.1,1.42],[-.86,1.44],[-1.38,1.0]],1.5,.05,GLASS));
+    B.push(prof([[-.9,1.4],[.12,1.38],[.03,1.47],[-.8,1.5]],1.38,.04));
+    F.push(box(2.14,.43,0,.08,.17,1.6,TRIM),box(-2.17,.44,0,.08,.16,1.6,TRIM),box(2.15,.62,0,.04,.1,.55,'#1b1c1e'));
+    wheels(F,[1.3,-1.25],.3,.2,.73);lamps(L,2.11,-2.15,.7,.86,.6,.34,.13)})});
+  // 2: Chevrolet Spark 3.64 x 1.6 x 1.52 — tall short hatch
+  MODELS.push({name:'spark',len:3.64,wid:1.6,ht:1.52,w:21,colors:'car',...model((B,F,L)=>{
+    B.push(prof([[-1.8,.33],[1.78,.33],[1.84,.55],[1.76,.77],[1.22,.87],[.66,.96],[-1.74,1.02],[-1.84,.8],[-1.84,.5]],1.6,.08));
+    F.push(prof([[-1.7,.96],[.68,.93],[-.08,1.43],[-1.48,1.46],[-1.75,1.06]],1.42,.04,GLASS));
+    B.push(prof([[-1.52,1.41],[-.1,1.39],[-.17,1.47],[-1.44,1.51]],1.3,.03));
+    F.push(box(1.82,.42,0,.08,.16,1.5,TRIM),box(-1.85,.42,0,.08,.16,1.5,TRIM),box(1.83,.6,0,.04,.14,.7,'#1b1c1e'));
+    wheels(F,[1.18,-1.14],.29,.19,.68);lamps(L,1.76,-1.83,.74,.88,.56,.34,.15)})});
+  // 3: Daewoo/Chevrolet Damas 3.49 x 1.4 x 1.92 — microvan
+  const damas=(win)=>(B,F,L)=>{
     B.push(prof([[-1.74,.3],[1.72,.3],[1.76,.95],[1.6,1.08],[-1.74,1.08]],1.4,.06));
-    F.push(prof([[-1.7,1.06],[1.6,1.06],[1.22,1.74],[-1.7,1.74]],1.36,.03,GLASS));
+    if(win)F.push(prof([[-1.7,1.06],[1.6,1.06],[1.22,1.74],[-1.7,1.74]],1.36,.03,GLASS));
+    else{F.push(prof([[.55,1.06],[1.6,1.06],[1.22,1.74],[.55,1.74]],1.36,.03,GLASS));B.push(prof([[-1.74,1.06],[.56,1.06],[.56,1.74],[-1.74,1.74]],1.41,.03))}
     B.push(prof([[-1.74,1.72],[1.24,1.72],[1.18,1.86],[-1.72,1.88]],1.42,.05));
     B.push(prof([[.55,1.07],[.72,1.07],[.72,1.74],[.55,1.74]],1.41,0),prof([[-1.74,1.07],[-1.5,1.07],[-1.5,1.74],[-1.74,1.74]],1.41,0));
     F.push(box(1.74,.4,0,.08,.16,1.36,TRIM),box(-1.75,.4,0,.06,.14,1.36,TRIM));
-    wheels(F,[1.05,-1.05],.27,.17,.6);lamps(L,1.74,-1.76,.8,.82,.52,.24,.14)})});
-  // 3: city bus 11.9 x 2.5 x 3.1
-  MODELS.push({len:11.9,wid:2.5,ht:3.1,w:5,colors:'bus',...model((B,F,L)=>{
+    wheels(F,[1.05,-1.05],.27,.17,.6);lamps(L,1.74,-1.76,.8,.82,.52,.24,.14)};
+  MODELS.push({name:'damas',len:3.49,wid:1.4,ht:1.92,w:12,colors:'van',...model(damas(true))});
+  // 4: police Cobalt (YPX): white, blue side stripe, roof light bar red/blue
+  MODELS.push({name:'police',len:4.48,wid:1.735,ht:1.62,w:2.5,colors:'white',...model((B,F,L)=>{cobalt(B,F,L);
+    for(const sd of[-1,1]){F.push(box(-.1,.7,sd*.872,3.9,.16,.012,'#1f4fa6'),box(-.1,.61,sd*.872,3.9,.03,.012,'#2c8fd6'))}
+    F.push(box(2.255,.55,0,.02,.18,1.1,'#1f4fa6'),box(-.42,1.51,0,.32,.06,1.12,'#202226'))}),
+    beacons:[[box(-.42,1.58,-.3,.26,.1,.5,'#ff2418')],[box(-.42,1.58,.3,.26,.1,.5,'#2a5bff')]]});
+  // 5: ambulance Damas (103 Tez yordam): white panel van, red stripe + crosses, blue/red beacons
+  MODELS.push({name:'ambulance',len:3.49,wid:1.4,ht:2.0,w:1.6,colors:'white',...model((B,F,L)=>{damas(false)(B,F,L);
+    for(const sd of[-1,1]){F.push(box(0,.78,sd*.712,3.45,.14,.012,'#c8161d'));F.push(box(-.6,1.4,sd*.715,.5,.14,.012,'#c8161d'),box(-.6,1.4,sd*.715,.14,.5,.012,'#c8161d'))}
+    F.push(box(-1.755,1.4,0,.012,.5,.14,'#c8161d'),box(-1.755,1.4,0,.012,.14,.5,'#c8161d'),box(.95,1.9,0,.26,.05,1.0,'#202226'))}),
+    beacons:[[box(.95,1.97,-.26,.22,.11,.42,'#2a5bff')],[box(.95,1.97,.26,.22,.11,.42,'#ff2418')]]});
+  // 6: city bus (Isuzu/SamAuto) 11.9 x 2.5 x 3.1
+  MODELS.push({name:'bus',len:11.9,wid:2.5,ht:3.1,w:4,colors:'bus',...model((B,F,L)=>{
     B.push(prof([[-5.95,.35],[5.95,.35],[5.98,1.15],[-5.95,1.15]],2.5,.08));
     F.push(prof([[-5.9,1.12],[5.98,.75],[5.98,2.65],[-5.9,2.65]],2.46,.04,GLASS));
     B.push(prof([[-5.95,2.6],[5.95,2.6],[5.85,3.0],[-5.9,3.0]],2.5,.1));
@@ -58,8 +79,8 @@ export default async function(ctx){
     B.push(prof([[-5.96,1.1],[-5.75,1.1],[-5.75,2.65],[-5.96,2.65]],2.49,0));
     F.push(box(1.5,3.1,0,2.2,.25,1.8,'#c8c8c8'));
     wheels(F,[4.0,-2.6],.5,.3,1.07);lamps(L,5.97,-5.97,.62,1.0,1.0,.36,.16)})});
-  // 4: light truck (Isuzu NPR-like with box) 7.0 x 2.2 x 3.2
-  MODELS.push({len:7.0,wid:2.2,ht:3.2,w:5,colors:'truck',...model((B,F,L)=>{
+  // 7: Isuzu NPR light truck 7.0 x 2.2 x 3.2
+  MODELS.push({name:'truck',len:7.0,wid:2.2,ht:3.2,w:2.5,colors:'truck',...model((B,F,L)=>{
     B.push(prof([[1.6,.6],[3.5,.6],[3.52,1.35],[3.3,1.45],[1.6,1.45]],2.1,.08));
     F.push(prof([[1.6,1.42],[3.32,1.42],[3.05,2.2],[1.6,2.2]],2.04,.04,GLASS));
     B.push(prof([[1.6,2.15],[3.08,2.15],[2.95,2.45],[1.6,2.45]],2.1,.06));
@@ -70,10 +91,12 @@ export default async function(ctx){
   const bodyM=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.32,envMapIntensity:1.2});
   const fixedM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.35});
   const lightM=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:true});
+  const beaconM=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   // body uses per-instance colour; geometry colour attribute only to keep merge consistent
   for(const M of MODELS){M.body.deleteAttribute('color');
     const mk=(g,m,n,sh)=>{const im=new THREE.InstancedMesh(g,m,n);im.count=0;im.frustumCulled=false;im.castShadow=sh;im.receiveShadow=sh;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);ctx.scene.add(im);return im};
     M.cap=MAXCARS;M.ib=mk(M.body,bodyM,MAXCARS,true);M.ifx=mk(M.fixed,fixedM,MAXCARS,true);M.il=mk(M.lights,lightM,MAXCARS,false);
+    M.bc=(M.beacons||[]).map(gs=>{const g=mergeGeometries(gs);const im=new THREE.InstancedMesh(g,beaconM,MAXCARS);im.count=0;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);ctx.scene.add(im);return im});
     M.ib.setColorAt(0,tmpC.set('#fff'));M.ib.instanceColor.setUsage(THREE.DynamicDrawUsage);M.slots=[]}
   // night headlight pools on the road: one shared additive quad geometry per model
   const gc=document.createElement('canvas');gc.width=64;gc.height=128;{const g=gc.getContext('2d');const gr=g.createRadialGradient(32,118,4,32,90,70);
@@ -85,10 +108,10 @@ export default async function(ctx){
   const WSUM=MODELS.reduce((a,m)=>a+m.w,0);
 
   // Tashkent-ish colour mix
-  const PAL={car:[['#f2f2ef',40],['#b9bcc0',18],['#8d9094',7],['#141517',13],['#3a3d42',6],['#1d2b4a',4],['#c8b89a',4],['#7a1414',3],['#d9d2c2',3],['#2f4f3a',2]],
+  const PAL={car:[['#f2f2ef',52],['#b9bcc0',14],['#8d9094',6],['#141517',12],['#3a3d42',5],['#1d2b4a',3],['#c8b89a',3],['#7a1414',2],['#2b5a8c',2],['#2f4f3a',1]],
     van:[['#f3f3f0',70],['#bfc2c5',20],['#2a4f8a',5],['#a51c1c',5]],
     bus:[['#e8ecee',40],['#1f6fb8',30],['#e0c21a',15],['#2e8b57',15]],
-    truck:[['#f2f2f0',60],['#1d4fa0',25],['#b8bbbd',15]]};
+    truck:[['#f2f2f0',60],['#1d4fa0',25],['#b8bbbd',15]],white:[['#f4f4f1',1]]};
   const pickPal=(k)=>{const P=PAL[k];let s=P.reduce((a,p)=>a+p[1],0)*Math.random();for(const p of P){s-=p[1];if(s<=0)return p[0]}return P[0][0]};
   const pickModel=()=>{let s=Math.random()*WSUM;for(let i=0;i<MODELS.length;i++){s-=MODELS[i].w;if(s<=0)return i}return 0};
 
@@ -145,7 +168,7 @@ export default async function(ctx){
 
   // ---------------------------------------------------------------- cars
   function addCar(L,s){if(allCars.length>=MAXCARS)return null;const mi=pickModel(),M=MODELS[mi];
-    const big=mi>=3,vmax=(big?28:32+Math.random()*28)/3.6;
+    const big=mi>=6,vmax=(big?28:32+Math.random()*28)/3.6;
     const c={L,s,dx:0,dz:0,v:vmax*(.6+Math.random()*.3),vmax,mi,M,len:M.len,acc:big?.9:1.4+Math.random()*.8,slot:M.slots.length,x:0,z:0,h:0,ox:0,oz:0};
     M.slots.push(c);tmpC.set(pickPal(M.colors));tmpC.offsetHSL(0,0,(Math.random()-.5)*.04);M.ib.setColorAt(c.slot,tmpC);M.ib.instanceColor.needsUpdate=true;
     L.cars.push(c);allCars.push(c);return c}
@@ -211,9 +234,11 @@ export default async function(ctx){
       const fx=PO.x-PO2.x,fz=PO.z-PO2.z,fl=Math.hypot(fx,fz)||1;c.dx=fx/fl;c.dz=fz/fl;
       pos(c.L,c.s,PO);c.x=PO.x;c.z=PO.z;c.h=Math.atan2(-c.dx,-c.dz);
       q.setFromAxisAngle(yAx,c.h);pv.set(c.x,ROAD_Y,c.z);mat4.compose(pv,q,sv);
-      const M=c.M;M.ib.setMatrixAt(c.slot,mat4);M.ifx.setMatrixAt(c.slot,mat4);M.il.setMatrixAt(c.slot,mat4);if(glowOn)M.ig.setMatrixAt(c.slot,mat4)}
-    for(const M of MODELS){const n=M.slots.length;for(const im of[M.ib,M.ifx,M.il,M.ig]){im.count=n;im.instanceMatrix.needsUpdate=true}}
+      const M=c.M;M.ib.setMatrixAt(c.slot,mat4);M.ifx.setMatrixAt(c.slot,mat4);M.il.setMatrixAt(c.slot,mat4);for(const im of M.bc)im.setMatrixAt(c.slot,mat4);if(glowOn)M.ig.setMatrixAt(c.slot,mat4)}
+    for(const M of MODELS){const n=M.slots.length;for(const im of[M.ib,M.ifx,M.il,M.ig,...M.bc]){im.count=n;im.instanceMatrix.needsUpdate=true}}
+    flashT+=dt;const ph=Math.floor(flashT*5)%4;for(const M of MODELS)if(M.bc.length){M.bc[0].visible=ph===0||ph===2;M.bc[1].visible=ph===1||ph===3}
   }
+  let flashT=0;
 
   // ---------------------------------------------------------------- lights
   let glowOn=false;

@@ -43,8 +43,8 @@ export default async function(ctx){
     h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;h=Math.imul(h,0x297a2d39);h^=h>>>15;return (h>>>0)/4294967296};
   let models=[];
   const TM=ctx.traffic&&ctx.traffic.MODELS;
-  if(TM&&TM.length>=3&&TM[0].body&&TM[0].fixed){
-    const w=[62,18,10];models=[0,1,2].map((i,k)=>({len:TM[i].len,wid:TM[i].wid,body:TM[i].body,fixed:TM[i].fixed,lights:TM[i].lights,w:w[k],bodyMat:TM[i].ib&&TM[i].ib.material,fixedMat:TM[i].ifx&&TM[i].ifx.material}));
+  if(TM&&TM.length>=4&&TM[0].body&&TM[0].fixed){
+    const w=[36,27,23,14];models=[0,1,2,3].map((i,k)=>({len:TM[i].len,wid:TM[i].wid,body:TM[i].body,fixed:TM[i].fixed,lights:TM[i].lights,w:w[k],bodyMat:TM[i].ib&&TM[i].ib.material,fixedMat:TM[i].ifx&&TM[i].ifx.material}));
   }else{ // fallback: simple sedan
     const b=new THREE.BoxGeometry(1.73,.62,4.4).translate(0,.62,0),cab=new THREE.BoxGeometry(1.5,.48,2.2).translate(0,1.17,.25);
     const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');
