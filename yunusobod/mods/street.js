@@ -207,9 +207,6 @@ export default async function(ctx){
     // --- bus stops
     for(const o of stops){let x=o[1],z=o[2];const nl=nearestLine(d,x,z,45);let fx=0,fz=1;
       if(nl&&nl[4]>.2){fx=(nl[0]-x)/nl[4];fz=(nl[1]-z)/nl[4]}else if(nl){fx=-nl[3];fz=nl[2]}
-      // snap stops that sit deep in a yard to the kerb of the nearest road
-      if(nl&&nl[4]>4.5&&at(nl[0],nl[1])===1){let ex=nl[0],ez=nl[1],k=0;while(k<70&&at(ex,ez)===1){ex-=fx*.5;ez-=fz*.5;k++}
-        const dE=Math.hypot(ex-x,ez-z);if(k<70&&dE>3.5){x=ex-fx*1.9;z=ez-fz*1.9}}
       // step back from the carriageway until clear of the road surface
       for(let k=0;k<40&&at(x,z)===1;k++){x-=fx*.5;z-=fz*.5}
       if(at(x+fx*.9,z+fz*.9)===1||at(x,z)===1){x-=fx*1.0;z-=fz*1.0}
