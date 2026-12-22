@@ -49,6 +49,9 @@ export default async function(ctx){
     const L=S.L,W2=S.W/2,crown=S.crown||.035;
     const ytF=mono(S.deck),ybF=mono(S.sill),roofF=mono(S.roof),wrF=mono(S.roofW),wF=mono(S.plan||[[0,W2],[L,W2]]);
     const leanF=mono(S.leanF),leanR=mono(S.leanR),SEC=S.sec,k=SEC.length;
+    // optional second cross-section blended in along the length (e.g. tapering D-pillars of a hatchback)
+    const secMx=S.sec2?mono(S.secMix):null;
+    const secAt=u=>{if(!secMx)return SEC;const t=Math.max(0,Math.min(1,secMx(u)));return SEC.map((p,q)=>[p[0]+(S.sec2[q][0]-p[0])*t,p[1]+(S.sec2[q][1]-p[1])*t])};
     const [uWs0,uWs1]=S.ws,[uRs1,uRs0]=S.rs,uSW=S.sw; // side glass from uWs0 to uSW
     const wheelsU=[S.wf,S.wr],ra=S.ra;
     const yr=u=>u<=uWs0||u>=uRs0?ytF(u):Math.max(ytF(u),roofF(u)-crown);
@@ -64,8 +67,8 @@ export default async function(ctx){
     US.sort((a,b)=>a-b);
     const ST=US.map(u=>{
       const w=halfW(u),yb=ybU(u),yt=ytF(u),yrv=yr(u),g=yrv-yt,pts=[];
-      pts.push([0,yb+.03]);for(const [fx,fy] of SEC)pts.push([fx*w,yb+fy*(yt-yb)]);
-      const we=SEC[k-1][0]*w,T=l=>yrv+crown*(1-(l/we)**2);
+      const SU=secAt(u);pts.push([0,yb+.03]);for(const [fx,fy] of SU)pts.push([fx*w,yb+fy*(yt-yb)]);
+      const we=SU[k-1][0]*w,T=l=>yrv+crown*(1-(l/we)**2);
       const wb=we-S.ledge*Math.min(1,g/.05),wrv=Math.min(wrF(u),wb-.012);
       pts.push([wb,T(wb)-g],[wb-.004,T(wb)-g+Math.min(.035,g*.08)],[wrv+.03,T(wrv+.03)-Math.min(.05,g*.1)],[wrv,T(wrv)],[Math.max(.02,wrv-.07),T(wrv-.07)],[0,T(0)]);
       return {u,pts:pts.map(p=>[p[0],p[1],warp(u,p[1])]),ymid:(yb+yrv)/2}});
@@ -118,7 +121,10 @@ export default async function(ctx){
     function topOf(i,l){const P=ST[i].pts;let best=null;for(let j=k;j<R-1;j++){const a=P[j],b=P[j+1];const lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]);if(l<lo-1e-6||l>hi+1e-6)continue;
         const t=(l-a[0])/((b[0]-a[0])||1e-6);const p=lerp3(a,b,Math.max(0,Math.min(1,t)));if(!best||p[1]>best[1])best=p}return best||P[R-1]}
     const top=(u,l)=>{const i=findI(u),t=Math.max(0,Math.min(1,(u-ST[i].u)/(ST[i+1].u-ST[i].u))),al=Math.abs(l);const p=lerp3(topOf(i,al),topOf(i+1,al),t);return [l,p[1],p[2]-L/2]};
-    return {B,F,L:Lt,side,front,rear,top,yt:ytF,yr,halfW,ST}}
+    // greenhouse side sampler: t=0 at the belt seal, t=1 at the roof edge (right side)
+    const ghOf=(i,t)=>lerp3(ST[i].pts[k+2],ST[i].pts[k+3],t);
+    const gh=(u,t)=>{const i=findI(u),s=Math.max(0,Math.min(1,(u-ST[i].u)/(ST[i+1].u-ST[i].u)));const p=lerp3(ghOf(i,t),ghOf(i+1,t),s);return [p[0],p[1],p[2]-L/2]};
+    return {B,F,L:Lt,side,front,rear,top,gh,yt:ytF,yr,halfW,ST}}
 
   // generic surface patch: fn(s,t)->[x,y,z]; offset along outward normal; optional mirror to the other side
   function patch(pt,fn,ns,nt,off,hex,o={}){
@@ -194,10 +200,10 @@ export default async function(ctx){
     C.extraB=eB;return eF}
   function buildSedan(S,D,style){const C=sedan(S);const eF=detail(C,S,D);const W=[];wheels4(W,S,style);return {...finish(C,eF.concat(W)),C}}
   // low-detail version for distant parked cars: coarse loft, main lamps + black parts only, simple wheels
-  function buildSedanLod(S,D){const C=sedan({...S,N:10,lod:1});const keep=it=>it[6]==='L'?it===D.front[0]||it===D.rear[0]||it[5]===RED:it[5]==='#1b1c1e'||it[5]===BLK;
+  function buildSedanLod(S,D,ex){const C=sedan({...S,N:10,lod:1});const keep=it=>it[6]==='L'?it===D.front[0]||it===D.rear[0]||it[5]===RED:it[5]==='#1b1c1e'||it[5]===BLK;
     const D2={front:(D.front||[]).filter((it,i)=>i===0||keep(it)).map(it=>{const c=it.slice();c[7]=2;c[8]=1;return c}),rear:(D.rear||[]).filter((it,i)=>i===0||keep(it)).map(it=>{const c=it.slice();c[7]=2;c[8]=1;return c}),
       side:(D.side||[]).filter(it=>it[5]==='#1b1c1e'&&it[1]-it[0]>1)};
-    const eF=detail(C,S,D2,true);const W=[];wheels4(W,S,'lo');return finish(C,eF.concat(W))}
+    const eF=detail(C,S,D2,true);if(ex)ex(C,S,eF,true);const W=[];wheels4(W,S,'lo');return finish(C,eF.concat(W))}
 
   // ---------------------------------------------------------------- the four sedans
   // u = metres from the front bumper; y = height; plan/roofW = half widths. Lamps: [a0,a1,yLo,yHi,offset,colour,part,ns,nt]
@@ -285,6 +291,75 @@ export default async function(ctx){
     side:[[1.25,2.96,.46,.52,.014,'#1b1c1e','F',10,1],[1.72,1.84,.785,.81,.01,'#1b1c1e','F',2,1],[2.76,2.88,.805,.83,.01,'#1b1c1e','F',2,1]],
     top:[[.15,1.33,.74,.74,.004,'#0d0e0f',6],[3.66,4.42,.69,.69,.004,'#0d0e0f',4]],
     cuts:[[1.24,.3,.84],[2.4,.3,.875],[3.04,.66,.915],[3.04,.3,.66,3.06]],plateF:.39,plateR:.73,mirror:[1.48,.94,'#1b1c1e']};
+  // Chevrolet Spark (M300, UzAuto Asaka 2010+): 3640 x 1597 x 1522, wb 2375. Tall short 5-door hatch: raked screen flowing from a short
+  // sloping hood, huge swept-back headlights, small upper slot + big lower trapezoid grille, near-vertical tailgate, tall D-pillar taillights.
+  const S_SPARK={L:3.64,W:1.597,wf:.71,wr:3.085,rt:.287,tw:.165,track:1.4,ra:.34,ledge:.055,crown:.03,N:32,
+    sill:[[0,.27],[.25,.24],[.6,.22],[1.1,.22],[2.7,.22],[3.25,.25],[3.5,.28],[3.64,.34]],
+    deck:[[0,.7],[.08,.77],[.3,.85],[.6,.92],[.95,.975],[1.6,.995],[2.4,1.03],[2.95,1.06],[3.15,1.09],[3.3,1.15],[3.42,1.2],[3.5,1.22],[3.61,1.22],[3.64,1.2]],
+    roof:[[.95,.975],[1.2,1.17],[1.5,1.34],[1.8,1.45],[2.1,1.5],[2.6,1.522],[3.1,1.515],[3.36,1.495],[3.46,1.47],[3.61,1.225]],ws:[.95,1.8],rs:[3.46,3.61],sw:3.0,bp:[1.98,2.07],
+    roofW:[[0,.66],[.95,.72],[1.8,.61],[2.6,.6],[3.2,.6],[3.64,.6]],
+    plan:[[0,.7],[.35,.77],[.8,.7985],[3.1,.7985],[3.45,.785],[3.64,.76]],rcF:.32,rcR:.17,
+    sec:[[.9,0],[.97,.1],[1,.4],[.995,.68],[.97,.88],[.93,1]],sec2:[[.9,0],[.97,.08],[1,.3],[.99,.5],[.94,.75],[.8,1]],secMix:[[3.0,0],[3.4,1]],creases:[1,6,7],
+    leanF:[[.25,.1],[.4,.03],[.55,0],[.7,.04],[.85,.12]],leanR:[[.3,.05],[.45,.015],[.6,0],[1.0,0],[1.3,.04]]};
+  const D_SPARK={
+    front:[[.18,1.22,[[.18,.68],[.5,.7],[.9,.77],[1.22,.87]],[[.18,.82],[.5,.86],[.9,.92],[1.22,.95]],.006,'#4a5057','F',14,3],
+      [.25,.41,.71,.8,.012,LAMP,'L',3,2],[.46,.64,.73,.84,.012,LAMP,'L',3,2],[.2,.7,.835,.85,.012,HLC,'F',6,1],[.74,1.14,[[.74,.86],[1.14,.89]],[[.74,.885],[1.14,.925]],.012,AMB,'L',4,1],
+      [-.17,.17,.72,.79,.006,BLK,'F',6,1],[-.18,.18,.79,.802,.009,CHR,'F',6,1],[-.18,.18,.705,.717,.009,CHR,'F',6,1],
+      [-.52,.52,[[0,.31],[.52,.33]],[[0,.6],[.3,.6],[.52,.47]],.006,BLK,'F',8,3],[.56,.7,.34,.43,.006,'#1a1b1d','F',3,1],[.59,.67,.36,.41,.01,'#f4f1e6','L',2,1]],
+    rear:[[.46,.86,[[.46,.74],[.86,.7]],[[.46,1.17],[.86,1.18]],.006,RED,'L',10,5],
+      [.5,.62,.78,.86,.01,REV,'L',2,1],[.62,.84,1.0,1.12,.01,'#ff5a3a','L',3,2],
+      [-.45,.45,1.0,1.21,.004,COL.glass,'F',8,3],[-.2,.2,.92,.94,.007,CHR,'F',4,1],
+      [-.62,.62,.28,.46,.006,'#1c1d1f','F',8,2],[.55,.75,.5,.53,.007,'#a5100c','L',3,1]],
+    side:[[1.72,1.84,.905,.93,.012,'body','B',2,1]],
+    top:[[3.6,3.636,0,.44,.004,COL.glass,2]],
+    cuts:[[1.07,.3,.985],[2.03,.27,1.035],[2.97,.66,1.06],[2.74,.3,.66,2.97]],plateF:.44,plateR:.83,mirror:[1.15,1.06,'body']};
+  const sideHint=p=>[p[0],0,0];
+  // greenhouse patch on both sides: u0..u1 along the car, t0..t1 from the belt (0) to the roof edge (1)
+  const ghPatch=(pt,C,u0,u1,t0,t1,off,hex,ns=2,nt=1)=>patch(pt,(s,t)=>C.gh(u0+(u1-u0)*s,t0+(t1-t0)*t),ns,nt,off,hex,{mirror:true,hint:sideHint});
+  function X_SPARK(C,S,eF,lod){
+    // rear spoiler over the tailgate glass + high-mount stop lamp; hidden rear-door handle in a black C-pillar trim
+    const u=3.45,y=C.yr(u)+(S.crown||.03),z=u-S.L/2;
+    const sp=new THREE.BoxGeometry(1.1,.045,.24);sp.rotateX(-.06);sp.translate(0,y-.03,z+.02);C.extraB.push(bg(sp));
+    if(!lod){eF.push(box(-(z+.16),y-.035,0,.012,.02,.3,'#d0140e'));
+      ghPatch(C.F,C,3.0,3.1,.04,.5,.003,'#121314',2,2);ghPatch(C.F,C,3.03,3.08,.3,.36,.006,'#2a2c30')}
+    else ghPatch(C.F,C,3.0,3.1,.04,.5,.003,'#121314')}
+
+  // Daewoo/Chevrolet Damas (Suzuki Every based, UzDaewoo/UzAuto Asaka): 3495 x 1400 x 1910, wb 1840. Cab-over microvan.
+  const S_DAMAS={L:3.495,W:1.4,wf:.86,wr:2.70,rt:.27,tw:.145,track:1.22,ra:.315,ledge:.02,crown:.025,N:30,archK:.95,
+    sill:[[0,.3],[.3,.28],[1,.28],[2.5,.28],[3.3,.3],[3.495,.32]],
+    deck:[[0,.93],[.05,.98],[.14,1.02],[.24,1.04],[1.5,1.05],[3.4,1.06],[3.495,1.05]],
+    roof:[[.24,1.04],[.45,1.38],[.62,1.66],[.78,1.84],[.95,1.9],[1.5,1.91],[3.3,1.91],[3.42,1.89],[3.48,1.06]],ws:[.24,.78],rs:[3.42,3.48],sw:3.36,
+    roofW:[[0,.6],[.24,.62],[.78,.64],[3.4,.645],[3.495,.635]],
+    plan:[[0,.68],[.2,.7],[3.495,.7]],rcF:.2,rcR:.1,
+    sec:[[.95,0],[.99,.08],[1,.3],[1,.7],[.995,.9],[.98,1]],creases:[1,6,7],
+    leanF:[[.3,0],[.5,0],[.8,.03],[1.0,.07]],leanR:[[.3,.02],[.5,0],[1.0,0],[1.06,.01]]};
+  const D_DAMAS={
+    front:[[.3,.56,.585,.735,.006,'#2a2c2f','F',4,2],[.32,.54,.6,.72,.012,LAMP,'L',3,2],
+      [-.29,.29,.6,.72,.006,BLK,'F',6,2],[-.29,.29,.635,.645,.01,'#44474c','F',6,1],[-.29,.29,.675,.685,.01,'#44474c','F',6,1],
+      [-1.0,1.0,.3,.49,.02,'#2b2c2e','F',24,2],[.5,.64,.39,.45,.026,AMB,'L',2,1]],
+    rear:[[.47,.64,.5,.9,.006,RED,'L',3,4],[.47,.64,.78,.9,.01,AMB,'L',2,1],[.47,.64,.5,.58,.01,REV,'L',2,1],
+      [-1.0,1.0,.3,.46,.02,'#2b2c2e','F',24,2],[.425,.44,.47,1.04,.005,'#0b0c0d','F',1,8],[-.44,.44,.47,.478,.005,'#0b0c0d','F',8,1],[-.12,.12,.88,.92,.008,'#1b1c1e','F',3,1]],
+    side:[[.62,.74,.86,.89,.01,'#1b1c1e','F',2,1],[1.3,1.42,.86,.89,.01,'#1b1c1e','F',2,1],[2.3,3.3,.985,1.0,.006,'#1b1c1e','F',8,1],[.3,.55,.5,.508,.005,'#0b0c0d','F',3,1]],
+    cuts:[[.3,.5,1.045],[1.19,.3,1.05],[1.27,.3,1.05],[2.22,.3,1.055]],plateF:.4,plateR:.66,mirror:[.32,1.12,'#1b1c1e']};
+  // ambulance (103 Tez yordam): same Damas, frosted rear windows, red belt stripe, red crosses
+  const D_AMB={...D_DAMAS,front:D_DAMAS.front.concat([[-.09,.09,.82,.86,.006,'#c8161d','F',2,1],[-.02,.02,.77,.91,.006,'#c8161d','F',1,2]])};
+  const X_DAMAS=amb=>(C,S,eF,lod)=>{
+    // body-coloured B and C pillars between the side windows
+    for(const [u0,u1] of[[1.15,1.3],[2.2,2.32]])ghPatch(C.B,C,u0,u1,-.03,1.03,.003,'#fff',2,1);
+    ghPatch(C.B,C,.5,S.sw+.01,.86,1.03,.0028,'#fff',lod?4:14,1); // roof rim above the side windows
+    if(!amb)return;
+    const FR='#dfe4e6',RC='#c8161d';
+    for(const [u0,u1] of[[1.3,2.2],[2.32,3.36]])ghPatch(C.F,C,u0,u1,0,1,.0025,FR,lod?2:6,1);
+    // rear hatch window frosted
+    const R0=S.rs[0]+.002,R1=S.rs[1]-.002;
+    patch(C.F,(s,t)=>C.top(R0+(R1-R0)*t,-.56+1.12*s),4,1,.0025,FR,{hint:()=>[0,.1,1]});
+    // red stripe along the sides
+    patch(C.F,(s,t)=>C.side(.24+(S.L-.4)*s,.78+.1*t),lod?6:30,1,.006,RC,{mirror:true,hint:sideHint});
+    if(lod)return;
+    // crosses on the frosted quarter windows and the rear window
+    ghPatch(C.F,C,2.66,3.02,.42,.58,.005,RC,3,1);ghPatch(C.F,C,2.785,2.895,.16,.84,.005,RC,1,3);
+    const ym=(C.yr(R0)+C.yt(R1))/2,zr=R1-S.L/2+.03;
+    eF.push(box(-zr,ym,0,.01,.1,.34,RC),box(-zr,ym,0,.01,.34,.1,RC))};
   const MODELS=[];
   // Uzbek fleet only: Cobalt, Gentra, Nexia 3, classic Nexia, Spark, Damas, Cobalt police (YPX), Damas ambulance (103) + Isuzu bus/truck (SamAuto)
   const mk4=(S,D,style)=>{const r=buildSedan(S,D,style);return {len:S.L,wid:S.W,ht:Math.max(...S.roof.map(p=>p[1])),body:r.body,fixed:r.fixed,lights:r.lights,C:r.C,lod:buildSedanLod(S,D)}};
@@ -293,23 +368,13 @@ export default async function(ctx){
   MODELS.push({name:'cobalt',kind:'sedan',w:28,colors:'car',...cob});
   // 1: Chevrolet Nexia 3
   MODELS.push({name:'nexia3',kind:'sedan',w:14,colors:'car',...mk4(S_NEXIA3,D_NEXIA3,'spoke6')});
-  // 2: Chevrolet Spark 3.64 x 1.6 x 1.52 — tall short hatch
-  MODELS.push({name:'spark',kind:'small',len:3.64,wid:1.6,ht:1.52,w:16,colors:'car',...model((B,F,L)=>{
-    B.push(prof([[-1.8,.33],[1.78,.33],[1.84,.55],[1.76,.77],[1.22,.87],[.66,.96],[-1.74,1.02],[-1.84,.8],[-1.84,.5]],1.6,.08));
-    F.push(prof([[-1.7,.96],[.68,.93],[-.08,1.43],[-1.48,1.46],[-1.75,1.06]],1.42,.04,GLASS));
-    B.push(prof([[-1.52,1.41],[-.1,1.39],[-.17,1.47],[-1.44,1.51]],1.3,.03));
-    F.push(box(1.82,.42,0,.08,.16,1.5,TRIM),box(-1.85,.42,0,.08,.16,1.5,TRIM),box(1.83,.6,0,.04,.14,.7,'#1b1c1e'));
-    wheels(F,[1.18,-1.14],.29,.19,.68);lamps(L,1.76,-1.83,.74,.88,.56,.34,.15)})});
-  // 3: Daewoo/Chevrolet Damas 3.49 x 1.4 x 1.92 — microvan
-  const damas=(win)=>(B,F,L)=>{
-    B.push(prof([[-1.74,.3],[1.72,.3],[1.76,.95],[1.6,1.08],[-1.74,1.08]],1.4,.06));
-    if(win)F.push(prof([[-1.7,1.06],[1.6,1.06],[1.22,1.74],[-1.7,1.74]],1.36,.03,GLASS));
-    else{F.push(prof([[.55,1.06],[1.6,1.06],[1.22,1.74],[.55,1.74]],1.36,.03,GLASS));B.push(prof([[-1.74,1.06],[.56,1.06],[.56,1.74],[-1.74,1.74]],1.41,.03))}
-    B.push(prof([[-1.74,1.72],[1.24,1.72],[1.18,1.86],[-1.72,1.88]],1.42,.05));
-    B.push(prof([[.55,1.07],[.72,1.07],[.72,1.74],[.55,1.74]],1.41,0),prof([[-1.74,1.07],[-1.5,1.07],[-1.5,1.74],[-1.74,1.74]],1.41,0));
-    F.push(box(1.74,.4,0,.08,.16,1.36,TRIM),box(-1.75,.4,0,.06,.14,1.36,TRIM));
-    wheels(F,[1.05,-1.05],.27,.17,.6);lamps(L,1.74,-1.76,.8,.82,.52,.24,.14)};
-  MODELS.push({name:'damas',kind:'van',len:3.49,wid:1.4,ht:1.92,w:10,colors:'van',...model(damas(true))});
+  // 2: Chevrolet Spark (M300)
+  const mkX=(S,D,style,ex)=>{const C=sedan(S);const eF=detail(C,S,D);if(ex)ex(C,S,eF,false);const W=[];wheels4(W,S,style);const r=finish(C,eF.concat(W));
+    return {len:S.L,wid:S.W,ht:Math.max(...S.roof.map(p=>p[1])),body:r.body,fixed:r.fixed,lights:r.lights,C,lod:buildSedanLod(S,D,ex)}};
+  MODELS.push({name:'spark',kind:'small',w:16,colors:'car',...mkX(S_SPARK,D_SPARK,'spoke5',X_SPARK)});
+  // 3: Daewoo/Chevrolet Damas (passenger microvan)
+  const dam=mkX(S_DAMAS,D_DAMAS,'cap',X_DAMAS(false));
+  MODELS.push({name:'damas',kind:'van',w:10,colors:'van',...dam});
   // 4: police Cobalt (YPX): white, blue side stripe, roof light bar red/blue
   {const S=S_COBALT,C=cob.C,uB=2.62,xB=S.L/2-uB,yR=C.yr(uB)+(S.crown||.035)-.004;const P=part(true);
     patch(P,(s,t)=>C.side(.3+3.85*s,.645+.085*t),24,1,.008,'#1f4fa6',{mirror:true,hint:p=>[p[0],0,0]});
@@ -317,11 +382,11 @@ export default async function(ctx){
     const extra=[toGeo(P),box(xB,yR+.035,0,.34,.07,1.16,'#202226'),box(xB+.05,yR+.008,-.45,.05,.04,.05,'#202226'),box(xB+.05,yR+.008,.45,.05,.04,.05,'#202226')];
     MODELS.push({name:'police',kind:'sedan',w:2.5,colors:'white',len:S.L,wid:S.W,ht:yR+.16,body:cob.body,fixed:mergeGeometries([cob.fixed,...extra]),lights:cob.lights,
       beacons:[[box(xB,yR+.11,-.3,.28,.09,.52,'#ff2418')],[box(xB,yR+.11,.3,.28,.09,.52,'#2a5bff')]]})}
-  // 5: ambulance Damas (103 Tez yordam): white panel van, red stripe + crosses, blue/red beacons
-  MODELS.push({name:'ambulance',kind:'van',len:3.49,wid:1.4,ht:2.0,w:1.6,colors:'white',...model((B,F,L)=>{damas(false)(B,F,L);
-    for(const sd of[-1,1]){F.push(box(0,.78,sd*.712,3.45,.14,.012,'#c8161d'));F.push(box(-.6,1.4,sd*.715,.5,.14,.012,'#c8161d'),box(-.6,1.4,sd*.715,.14,.5,.012,'#c8161d'))}
-    F.push(box(-1.755,1.4,0,.012,.5,.14,'#c8161d'),box(-1.755,1.4,0,.012,.14,.5,'#c8161d'),box(.95,1.9,0,.26,.05,1.0,'#202226'))}),
-    beacons:[[box(.95,1.97,-.26,.22,.11,.42,'#2a5bff')],[box(.95,1.97,.26,.22,.11,.42,'#ff2418')]]});
+  // 5: ambulance Damas (103 Tez yordam): white, frosted rear windows, red stripe + crosses, roof bar with red/blue beacons
+  {const A=mkX(S_DAMAS,D_AMB,'cap',X_DAMAS(true)),uB=1.25,xB=S_DAMAS.L/2-uB,yR=A.C.yr(uB)+S_DAMAS.crown-.004;
+    A.fixed=mergeGeometries([A.fixed,box(xB,yR+.03,0,.26,.06,1.0,'#202226')]);
+    MODELS.push({name:'ambulance',kind:'van',w:1.6,colors:'white',...A,ht:yR+.16,
+      beacons:[[box(xB,yR+.1,-.26,.22,.1,.42,'#2a5bff')],[box(xB,yR+.1,.26,.22,.1,.42,'#ff2418')]]})}
   // 6: city bus (Isuzu/SamAuto) 11.9 x 2.5 x 3.1
   MODELS.push({name:'bus',big:true,len:11.9,wid:2.5,ht:3.1,w:4,colors:'bus',...model((B,F,L)=>{
     B.push(prof([[-5.95,.35],[5.95,.35],[5.98,1.15],[-5.95,1.15]],2.5,.08));

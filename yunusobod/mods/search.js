@@ -58,7 +58,7 @@ export default async function(ctx){
       const n=r.length/2,y0=o[2]||0,h=Math.max(o[1]||0,y0+2.4);
       const pois=Array.isArray(o[8])?o[8]:null;const name=o[7]||(pois&&pois[0]&&pois[0][0])||'';
       const type=o[10]||(o[3]===3?"Xususiy uy":(o[3]===1&&h>=9)?"Ko'p qavatli turar-joy":h>=9?'Bino':'Bino');
-      const f={rings,x0,z0,x1,z1,cx:sx/n,cz:sz/n,h,y0,name,ownName:o[7]||'',pois,addr:o[9]||'',roof:o[5],type,hn:o[11]?String(o[11]):''};
+      const f={rings,x0,z0,x1,z1,cx:sx/n,cz:sz/n,h,y0,name,ownName:o[7]||'',pois,addr:o[9]||'',roof:o[5],type,hn:o[11]?String(o[11]):'',hq:o[12]||0};
       fp.push(f);if(name||f.hn)named.push(f)}
     const meshes=[];tile.group.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&(bldMats.has(m.material)||(m.geometry&&m.geometry.type==='SphereGeometry')))meshes.push(m)});
     store.set(tile.key,{fp,named,meshes});
@@ -162,7 +162,7 @@ export default async function(ctx){
     const title=f.ownName||(f.pois&&f.pois[0]&&f.pois[0][0])||f.type;
     let html=`<button class="x" aria-label="Yopish">×</button><h2>${esc(title)}</h2>`;if(title!==f.type)html+=`<div class="meta">${esc(f.type)}</div>`;
     if(f.addr)html+=`<div class="meta">${esc(f.addr)}</div>`;
-    html+=`<div class="stats"><div><b>${f.h<10?f.h.toFixed(1):Math.round(f.h)} m</b>balandlik</div><div><b>~${floors}</b>qavat</div></div>`;
+    html+=`<div class="stats"><div><b>${f.h<10?f.h.toFixed(1):Math.round(f.h)} m</b>balandlik</div><div><b>${f.hq===1?'':'~'}${floors}</b>qavat</div></div><div class="meta">${f.hq===1?"Balandlik: xarita ma'lumotidan":f.hq===2?"Balandlik: shunday shakldagi qo'shni binolarga qarab baholangan":"Balandlik taxminiy"}</div>`;
     if(f.pois&&f.pois.length){html+='<ul>';for(const [n,c] of f.pois.slice(0,12))html+=`<li>${esc(n)}${c?` <span>· ${esc(c)}</span>`:''}</li>`;if(f.pois.length>12)html+=`<li><span>yana ${f.pois.length-12} ta</span></li>`;html+='</ul>'}
     card.innerHTML=html;const hp=$('help');if(hp&&innerWidth>600){const r=hp.getBoundingClientRect();card.style.top=(r.height?Math.max(118,r.bottom+10):118)+'px'}card.hidden=false;card.querySelector('.x').addEventListener('click',closeCard);
     highlight(f,0,0,0,Infinity)}
